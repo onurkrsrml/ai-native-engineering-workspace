@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,15 +19,43 @@ export async function stack() {
     ...process.env,
     TRIAL_HOME: dir,
     TRIAL_PORT: String(port),
-    COMPOSE_PROJECT_NAME: "trialtest" + port,
+    COMPOSE_PROJECT_NAME: "trialtest" + randomUUID(),
   };
   const base = "https://127.0.0.1:" + port;
   const compose = (...args: string[]) =>
     execFileSync(
       "docker",
       ["compose", "-f", "deploy/docker/compose.yaml", ...args],
-      { env, cwd, encoding: "utf8", timeout: 150000 },
+      { env, cwd, encoding: "utf8", timeout: 30000 },
     );
+  // Yalnız bu koşuya ait konteynerleri kapat. Bir hata diğer kaynakları bırakmasın.
+  function shutdown(final: boolean) {
+    const errors: unknown[] = [];
+    for (const service of ["web", "api", "db"]) {
+      try {
+        compose("stop", "--timeout", "10", service);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    try {
+      compose("rm", "--force", "--stop");
+    } catch (error) {
+      errors.push(error);
+    }
+    if (final) {
+      try {
+        compose("down", "--timeout", "10", "--volumes", "--rmi", "local");
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length)
+      throw new AggregateError(
+        errors,
+        "Test ortamı kapatılamadı: " + env.COMPOSE_PROJECT_NAME,
+      );
+  }
   function up() {
     execFileSync("deploy/docker/local.sh", ["up"], {
       env,
@@ -68,13 +97,15 @@ export async function stack() {
         "select count(*) from trial",
       ).trim(),
     restart: () => {
-      compose("down");
+      shutdown(false);
       up();
     },
     close: () => {
-      if (existsSync(join(dir, "proxy.env")))
-        compose("down", "--volumes", "--rmi", "local");
-      rmSync(dir, { recursive: true, force: true });
+      try {
+        if (existsSync(join(dir, "proxy.env"))) shutdown(true);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     },
   };
 }

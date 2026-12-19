@@ -115,19 +115,60 @@ ancestry() {
   awk -F'\t' -v me="$$" '{ pp[$1] = $2 } END { a = me; printf "1"
          for (i = 0; i < 64 && a != "" && a != "0" && a != "1"; i++) { printf " %s", a; a = pp[a] } print "" }' "$1"
 }
-# Yalnız launchd kayıtlı hizmetin çalışan PID değerini doğrularsa ayır.
-taskgated_pid() {
-  [ "$os" = darwin ] || return 0
-  service=$(launchctl print system/com.apple.taskgated-helper 2>/dev/null) || return 0
-  printf '%s\n' "$service" | awk '
-    $1 == "path" && $3 == "/System/Library/LaunchDaemons/com.apple.taskgated-helper.plist" { plist = 1 }
-    $1 == "program" && $3 == "/usr/libexec/taskgated-helper" { program = 1 }
-    $1 == "pid" && $3 ~ /^[1-9][0-9]*$/ { pid = $3 }
-    END { if (plist && program && pid > 1) print pid }'
-}
+# Yalnız doğrudan launchd altındaki imzalı sistem hizmetlerini ayır.
+# Komut satırı tek başına kanıt değildir. Kayıt veya imza okunamazsa PID eklenmez.
+darwin_services() (
+  [ "$os" = darwin ] || exit 0
+  awk -F '\t' '$2 == 1 && $6 ~ /^\/(System\/Library|usr\/libexec|usr\/sbin|usr\/bin)\// { print $1 }' "$1" > "$TMP/candidates"
+  [ -s "$TMP/candidates" ] || exit 0
+  uid=$(id -u) || exit 0
+  for domain in system "gui/$uid" "user/$uid"; do
+    listing=$(launchctl print "$domain" 2>/dev/null) || continue
+    printf '%s\n' "$listing" | awk -v domain="$domain" '
+      NR == FNR { candidate[$1] = 1; next }
+      $1 in candidate && $3 ~ /^com[.]apple[.][A-Za-z0-9_.-]+$/ { print $1, domain "/" $3 }
+    ' "$TMP/candidates" -
+  done > "$TMP/jobs"
+  while read -r pid; do
+    exe=$(ps -p "$pid" -o comm= 2>/dev/null) || continue
+    case "$exe" in */../*|*/./*) continue ;; /System/Library/*|/usr/libexec/*|/usr/sbin/*|/usr/bin/*) ;; *) continue ;; esac
+    awk -F '\t' -v pid="$pid" -v exe="$exe" '
+      $1 == pid && ($6 == exe || index($6, exe " ") == 1) { match_found = 1 }
+      END { exit !match_found }' "$1" || continue
+    verified=no
+    while read -r jobpid job; do
+      [ "$pid" = "$jobpid" ] || continue
+      record=$(launchctl print "$job" 2>/dev/null) || continue
+      if printf '%s\n' "$record" | awk -v pid="$pid" -v exe="$exe" '
+        /^[[:space:]]*path = \/System\/Library\/Launch(Agents|Daemons)\/com[.]apple[.][A-Za-z0-9_.-]+[.]plist$/ { plist = 1 }
+        $1 == "program" { sub(/^[[:space:]]*program = /,""); program = $0 }
+        $1 == "pid" { actual = $3 }
+        END { exit !(plist && actual == pid && program == exe) }'; then
+        verified=yes
+        break
+      fi
+    done < "$TMP/jobs"
+    # XPC hizmetleri genel listede bulunmayabilir. Paket kaynağı ve oluşturucu eşleşmelidir.
+    case "$verified:$exe" in
+      no:/System/Library/*.xpc/Contents/MacOS/*)
+        origin=${exe%/Contents/MacOS/*}
+        record=$(launchctl print "pid/$pid" 2>/dev/null) || continue
+        if printf '%s\n' "$record" | awk -v pid="$pid" -v origin="$origin" '
+          $1 == "handle" { actual = $3 }
+          $1 == "originator" { sub(/^[[:space:]]*originator = /,""); bundle = $0 }
+          $1 == "creator" && $0 ~ ("\\[" pid "\\]$") { creator = 1 }
+          END { exit !(actual == pid && creator && bundle == origin) }'; then verified=yes; fi ;;
+    esac
+    [ "$verified" = yes ] || continue
+    codesign --verify -R='anchor apple' "$exe" >/dev/null 2>&1 || continue
+    printf '%s\n' "$pid"
+  done < "$TMP/candidates"
+)
 attribute() {
-  awk -v helper="$(taskgated_pid)" -F'\t' -v os="$os" -v anc="$(ancestry "$2")" '
-    BEGIN { n = split(anc, a, " "); for (i = 1; i <= n; i++) isanc[a[i]] = 1 }
+  darwin_services "$3" > "$TMP/verified" || return 1
+  awk -v verified="$TMP/verified" -F'\t' -v os="$os" -v anc="$(ancestry "$2")" '
+    BEGIN { while ((getline service_pid < verified) > 0) external[service_pid] = 1; close(verified)
+            n = split(anc, a, " "); for (i = 1; i <= n; i++) isanc[a[i]] = 1 }
     # younger(): on Windows, the live process under the parent pid was created after the child
     # (string compare, exact) — the pid was reused, the real parent is gone.
     function younger(p, cs) { return os == "windows" && id[p] != "" && cs != "" && (id[p] "") > (cs "") }
@@ -143,9 +184,7 @@ attribute() {
         if ((p FS id[p]) in base) { verdict = "F"; break }
         cs = since[p]; p = pp[p]
       }
-      if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && $1 == helper && $6 == "/usr/libexec/taskgated-helper") verdict = "F"
-      # Darwin: yalnız launchd altındaki bilinen Spotlight işçisini ayrı raporla.
-      if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && $6 == "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared -s mdworker -c MDSImporterWorker -m com.apple.mdworker.shared") verdict = "F"
+      if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && ($1 in external)) verdict = "F"
       printf "%s\t%s\t%s\t%s\n", verdict, $1, label, $6
     }' "$1" "$2" "$3"
 }
@@ -174,7 +213,7 @@ for run in 1 2; do
     sleep "$settle"
     measure "$TMP/again" || fail_measure
     alive "$TMP/again" "$TMP/new" > "$TMP/survivors"
-    attribute "$TMP/base" "$TMP/again" "$TMP/survivors" > "$TMP/judged"
+    attribute "$TMP/base" "$TMP/again" "$TMP/survivors" > "$TMP/judged" || fail_measure
   else
     : > "$TMP/judged"
   fi
