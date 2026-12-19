@@ -1,0 +1,47 @@
+{
+  "name": "it-inventory",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "format:check": "prettier --check src \"../../tests/{frontend,e2e}/*.{ts,tsx}\"",
+    "generate": "../../tools/openapi/node_modules/.bin/openapi-typescript ../../contracts/openapi.v1.json -o src/shared/api.generated.ts && prettier --write src/shared/api.generated.ts",
+    "test": "vitest",
+    "e2e": "playwright test",
+    "coverage:check": "node ../../scripts/coverage.mjs",
+    "audit:dotnet": "node ../../scripts/audit.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5",
+    "react": "19",
+    "react-dom": "19"
+  },
+  "devDependencies": {
+    "@playwright/test": "1",
+    "@tailwindcss/vite": "4",
+    "@testing-library/dom": "10",
+    "@testing-library/react": "16",
+    "@types/node": "24",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@vitejs/plugin-react": "6",
+    "@vitest/coverage-v8": "4",
+    "axe-core": "4",
+    "eslint": "10",
+    "fast-xml-parser": "5",
+    "jsdom": "29",
+    "msw": "2",
+    "prettier": "3",
+    "tailwindcss": "4",
+    "typescript": "6",
+    "typescript-eslint": "8",
+    "vite": "8",
+    "vitest": "4"
+  }
+}
