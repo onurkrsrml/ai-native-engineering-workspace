@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:18.1-alpine
+    environment:
+      POSTGRES_DB: trial
+      POSTGRES_PASSWORD_FILE: /run/db/password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        install -o postgres -g postgres -m 600 /run/db/db.key /tmp/db.key
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/run/db/db.crt -c ssl_key_file=/tmp/db.key
+    volumes:
+      - data:/var/lib/postgresql
+      - ./init.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ${TRIAL_HOME:?}/db:/run/db:ro
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "trial"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/api.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ${TRIAL_HOME}/proxy.env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:8443
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /run/api/api.crt
+      ASPNETCORE_Kestrel__Certificates__Default__KeyPath: /run/api/api.key
+      Trial__Enabled: "true"
+      Trial__Origin: https://127.0.0.1:${TRIAL_PORT}
+      Trial__PasswordFile: /run/api/password
+      ConnectionStrings__Trial: Host=db;Database=trial;Username=postgres;SSL Mode=VerifyFull;Root Certificate=/run/api/ca.crt
+    volumes:
+      - ${TRIAL_HOME}/api:/run/api:ro
+    networks: [storage, gateway]
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/web.Dockerfile
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:${TRIAL_PORT}:443"
+    env_file: ${TRIAL_HOME}/proxy.env
+    environment:
+      TRIAL_PORT: ${TRIAL_PORT}
+      NGINX_ENVSUBST_FILTER: "^(Trial__ProxyKey|TRIAL_PORT)$"
+    volumes:
+      - ${TRIAL_HOME}/web:/run/web:ro
+    networks: [gateway, public]
+networks:
+  gateway:
+    internal: true
+  storage:
+    internal: true
+  public: {}
+volumes:
+  data: {}

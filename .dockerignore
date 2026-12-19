@@ -1,0 +1,16 @@
+**
+!global.json
+!Directory.*.props
+!src/
+!src/backend/**
+!src/frontend/**
+!deploy/
+!deploy/docker/
+!deploy/docker/nginx.conf
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.env*
+**/*.pem
+**/*.key
