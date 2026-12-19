@@ -1,3 +1,32 @@
+# IT Envanter v0.1.0
+
+Bu yerel deneme, sentetik tek kaydın tarayıcıdan oluşturulmasını ve yeniden başlatmada korunmasını doğrular. Gerçek kişisel veri girmeyin. Kurumsal ağ ve üretim kullanımı kapsam dışıdır.
+
+## Yerel kurulum
+macOS veya Linux üzerinde şifreli disk, Docker Engine ve Compose v2+, OpenSSL 3+, curl ve ilk imaj indirmesi için internet gerekir. Docker Desktop kullanıyorsanız ev dizininin paylaşılabildiğini doğrulayın. Adımları depo kökünden çalıştırın.
+
+1. `deploy/docker/local.sh config` ile yerel sertifikaları ve sırları oluşturun. Varsayılan konum `~/.it-inventory/local` dizinidir. Dosyaları paylaşmayın. Sunucu sertifikaları 180 gün geçerlidir.
+2. `deploy/docker/local.sh up` ile imajları derleyip servisleri başlatın. 8443 doluysa komutlardan önce boş bir port için örneğin `export TRIAL_PORT=8444` kullanın. Aynı oturumda devam edin.
+3. Varsayılan bağlantıyı `curl --cacert "$HOME/.it-inventory/local/ca.crt" -fsS https://127.0.0.1:8443/api/v1/trial` ile kontrol edin. Gerekiyorsa seçtiğiniz portu kullanın. İlk boş yanıt `{"trial":null}` olur. Tarayıcı için yalnız bu kurulumda ürettiğiniz ca.crt sertifikasına ayrı bir yerel test profilinde güvenin. Sertifika hatalarını atlamayın.
+4. [Yerel kurulum ekranını](https://127.0.0.1:8443) açın. “Deneme kaydı oluştur” eyleminden sonra kimliği not alın. Sayfayı yenileyin. `deploy/docker/local.sh down` ardından `deploy/docker/local.sh up` çalıştırın. Aynı kimlik görünmelidir. Olağan durdurma veritabanı hacmini silmez.
+5. Bağlantı kesintisinde önce servisleri ve portu kontrol edin. “Yeniden dene” mevcut durumu okur. Oturum sonunda `deploy/docker/local.sh down` ile durdurun. Mevcut hacimle eşleşen parola dosyasını silmeyin.
+
+## Geliştirici kontrolleri
+.NET SDK 10.0.405, Node.js 24, npm ve yukarıdaki araçlar gerekir. k6 2.4.0 geçici bir Docker konteynerinde çalışır. Docker soketi ve süreç listesi okunabilir olmalıdır. nvm kullanıyorsanız önce `nvm use 24` çalıştırın.
+
+```sh
+npm ci --prefix tools/openapi
+npm ci --prefix src/frontend
+src/frontend/node_modules/.bin/playwright install chromium
+./scripts/doctor --strict
+./scripts/check --fast
+./scripts/check
+```
+
+Linux'ta Chromium sistem kütüphaneleri için Playwright kurulumunda `--with-deps` kullanılabilir. API sözleşmesi değiştiğinde önce çözümü derleyin. `dotnet src/backend/ITInventory.WebAPI/bin/Debug/net10.0/ITInventory.WebAPI.dll export contracts/openapi.v1.json` ve `npm --prefix src/frontend run generate` çalıştırıp farkı inceleyin. CI ve yerel doğrulama aynı komutları kullanır. Ayrıntılar [test kurallarında](docs/testing.md).
+
+---
+
 # ANEW — AI Native Engineering Workspace
 
 **A general-purpose, technology-agnostic bootstrap for building software with AI — under control.**

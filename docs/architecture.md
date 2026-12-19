@@ -38,3 +38,6 @@ Her katmanda modül klasörleri bulunur. Komutlar yazmayı, sorgular okumayı y�
 
 ## Deliberately out of scope
 v1 çevrimiçi çalışır. Mikroservis, Redis, RabbitMQ ve Kubernetes için ölçülmüş ihtiyaç aranır. Muhasebe, amortisman, satın alma onayı, uzaktan cihaz yönetimi ve cihazdaki verinin silinmesi dış sistemlerdedir. Sonuç kanıtı varlığa bağlanır.
+
+## v0.1.0 yerel denemesi
+Settings içinde tek sentetik kayıt, onaylı alan sınırlarını denemek için yalıtılmıştır. React istemci aynı kaynaktaki /api/v1/trial üzerinden okur ve gövdesiz oluşturma ister. Nginx, Kestrel ve PostgreSQL arasındaki iki ağda TLS doğrulaması yapılır. Tekil sabit anahtar ve çakışma sonrası ayrı okuma aynı kimliği korur. OpenAPI üreticisi tools/openapi altında TypeScript 5 ile kilitlenir. React uygulaması TypeScript 6 kullanır.

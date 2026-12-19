@@ -30,3 +30,6 @@ Yeni bağımlılık için insan onayı veya onaylı planda açık kayıt gerekir
 
 ## Review lens
 Her bağımsız incelemede güvenlik zorunludur. OWASP yetkilendirme, oturum ve dosya yükleme rehberleri esas alınır. Günlük şifreli yedek veritabanı, belgeler ve gerekli ayarları kapsar. Aylık geri yükleme provasında RPO ≤ 24 saat ve RTO ≤ 4 saat doğrulanır. Aktarım hataları, tarama başarısızlıkları ve bildirim kuyruğu izlenir.
+
+## v0.1.0 yerel istisna
+Yalnız yalıtılmış geliştirme makinesinde, Development ve açık deneme seçeneği birlikteyken sentetik deneme oturumsuzdur. Tarayıcı 127.0.0.1 ile sınırlandırılmış HTTPS girişini kullanır. Nginx kaynak adresi, hız ve başlıkları sınırlar. API güvenilir proxy anahtarını, host, origin ve yazma başlığını denetler. CORS açılmaz. Gerçek kimlik ve kurum bilgileri kabul edilmez. Özel anahtarlar depo dışındaki erişimi sınırlı yerel dizinde tutulur. Docker yönetim erişimi güven sınırı içindedir. Bu yığın ortak makinede, kurumsal ortamda veya üretimde çalıştırılmaz.
