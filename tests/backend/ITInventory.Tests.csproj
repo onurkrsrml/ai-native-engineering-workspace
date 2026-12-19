@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/backend/ITInventory.Application/ITInventory.Application.csproj" />
+    <ProjectReference Include="../../src/backend/ITInventory.Domain/ITInventory.Domain.csproj" />
+    <ProjectReference Include="../../src/backend/ITInventory.Infrastructure/ITInventory.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/backend/ITInventory.Persistence/ITInventory.Persistence.csproj" />
+    <ProjectReference Include="../../src/backend/ITInventory.WebAPI/ITInventory.WebAPI.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+</Project>

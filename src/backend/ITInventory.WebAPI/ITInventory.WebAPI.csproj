@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ITInventory.Application/ITInventory.Application.csproj" />
+    <ProjectReference Include="../ITInventory.Persistence/ITInventory.Persistence.csproj" />
+    <ProjectReference Include="../ITInventory.Infrastructure/ITInventory.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

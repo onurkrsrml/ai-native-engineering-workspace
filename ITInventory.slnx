@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/backend/ITInventory.Application/ITInventory.Application.csproj" />
+  <Project Path="src/backend/ITInventory.Domain/ITInventory.Domain.csproj" />
+  <Project Path="src/backend/ITInventory.Infrastructure/ITInventory.Infrastructure.csproj" />
+  <Project Path="src/backend/ITInventory.Persistence/ITInventory.Persistence.csproj" />
+  <Project Path="src/backend/ITInventory.WebAPI/ITInventory.WebAPI.csproj" />
+  <Project Path="tests/backend/ITInventory.Tests.csproj" />
+</Solution>
