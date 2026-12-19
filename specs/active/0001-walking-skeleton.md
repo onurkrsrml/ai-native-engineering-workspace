@@ -1,6 +1,6 @@
 # Spec 0001 — IT Envanter v0.1.0 · İlk uçtan uca çalışan teknik altyapı
 
-- Status: Approved
+- Status: In progress
 - Mode: strict
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done

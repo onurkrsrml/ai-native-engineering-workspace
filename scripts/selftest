@@ -185,9 +185,11 @@ printf '#!/bin/sh\necho Linux\n' > "$TMP/fakeps/uname"
 cat > "$TMP/fakeps/ps" <<'EOF2'
 #!/bin/sh
 n=$(($(cat "$PSCOUNT" 2>/dev/null || echo 0) + 1)); echo "$n" > "$PSCOUNT"
-echo "    1     0 /sbin/init"
+echo "    1     0 /sbin/${INIT_NAME:-init}"
 echo "  100     1 /usr/bin/anew-other-session"
 [ "$n" -gt 2 ] || exit 0
+[ -z "${SPOTLIGHT:-}" ] || echo " 4321 1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared -s mdworker -c MDSImporterWorker -m com.apple.mdworker.shared"
+[ -z "${LOOKALIKE:-}" ] || echo " 4322 1 /tmp/mdworker_shared -s mdworker"
 echo " 4242     2 [kworker/0:1-events]"
 [ -z "${ZOMBIE:-}" ] || echo " 4243     1 [anew-zombie] <defunct>"
 [ -z "${FOREIGN:-}" ] || echo " 4244   100 anew-foreign --flag"
@@ -229,6 +231,16 @@ run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fak
 exits 0 "residue: a memory drop alone does not fail it"
 has "over the 512 MB tolerance (informational" "… it is reported as informational"
 has "RESIDUE CLEAN (fast, 2 runs)" "… and the verdict is clean"
+spotlight_test() {
+  echo 0 > "$TMP/fakemac/count"
+  run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd SPOTLIGHT=1 LOOKALIKE="$1" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
+}
+spotlight_test ""
+exits 0 "Darwin: Spotlight is outside check"
+has "  not from check  4321" "Spotlight remains visible"
+spotlight_test 1
+exits 1 "Darwin: same basename does not hide a leak"
+has "  survivor  4322" "unrelated orphan remains a survivor"
 # The Windows path on any machine: a fake uname, powershell.exe (pid, ppid, creation time, name,
 # command) and MSYS ps -el. Baseline: claude.exe 500; MSYS bash 550 (msys 50) and, under it, bash
 # 600 (msys 60) of another session. After the baseline 550 exits, so 600's MSYS parent becomes 1:
