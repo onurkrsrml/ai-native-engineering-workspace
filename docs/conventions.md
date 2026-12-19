@@ -1,39 +1,32 @@
 # Conventions
 
-> **Template — filled during bootstrap.** Only rules that are real: every rule here should be
-> either enforced by tooling (preferred) or checked in review. Aspirations don't belong here.
-
 ## Language
-<!-- Set at bootstrap (step 0) and mirrored in AGENTS.md. Changing it later is allowed — edit both
-     places; existing documents are not translated retroactively. -->
-- Chat language (interviews, sessions): <!-- e.g. Turkish -->
-- Document language (docs/, specs, plans, ADRs, review and verify reports): <!-- e.g. Turkish -->
-- Always English (protocol, not prose): ANEW core files, template headings and field labels,
-  `Status:` values (Draft / Approved / In progress / Shipped), `Approved by / on:`, `Source:`.
-- Code identifiers, branch names, commit messages: <!-- default English; decide consciously -->
-- Agent messages (handoff summaries, refusals, `Next:` lines): chat language; command names, file
-  paths and protocol fields verbatim.
+- Chat language (interviews, sessions): Türkçe (tr)
+- Document language (docs/, specs, plans, ADRs, review and verify reports): Türkçe (tr)
+- ANEW çekirdeği, şablon başlıkları, protokol alanları ve durum değerleri İngilizce kalır. Kod ve dal adları İngilizce, yorumlar ve commit açıklamaları Türkçedir. Türkçe arayüz metinleri merkezi çeviri dosyalarından gelir.
 
 ## Language & framework versions
-<!-- Pin what matters. -->
+- C# 14, .NET ve ASP.NET Core 10 LTS, EF Core ve Npgsql 10, PostgreSQL 18. nArchitecture uyumluluğu ilk planda doğrulanır. FluentValidation, Serilog, Hangfire, ClosedXML, QRCoder ve isteğe bağlı Microsoft.Extensions.AI üzerinden yerel Ollama.
+- Node.js 24 LTS, React 19.x, TypeScript 6.x, Vite, shadcn/ui, Tailwind CSS 4, TanStack Query ve Table, React Hook Form, Zod, React Router. Tam sürümler uyumluluk ve lisans denetimi sonrası kilitlenir.
+- Docker Compose ve Nginx yapılandırması deploy/docker altında tutulur. İmaj sürümleri sabitlenir.
 
 ## Naming
-<!-- Files, types, tests, branches — whatever the team must keep consistent. -->
+C# sınıf, metot ve özellikleri PascalCase, parametre ve değişkenler camelCase, özel alanlar _camelCase, arayüzler I önekli, asenkron metotlar Async son eklidir. React bileşenleri PascalCase, hook adları use öneklidir. Tablo ve sütunlar snake_case, /api/v1/ yolları kebab-case kullanır.
 
 ## Error handling
-<!-- The one blessed pattern. What never leaks to users. -->
+FluentValidation girişleri, Domain iş kurallarını denetler. Merkezi middleware RFC 9457 Problem Details, kararlı hata kodu ve istek kimliği döndürür. Boş catch, iç hata ayrıntıları ve doğrudan entity yanıtı yasaktır. Asenkron işlemlere CancellationToken aktarılır. Gerekçesiz .Result ve .Wait() kullanılmaz.
 
 ## Data rules
-<!-- e.g. money/percentages use decimal types; timestamps are UTC; IDs are ... -->
+UUID v7, UTC timestamptz, takvim için DateOnly/date, ISO 8601 API tarihleri, kurum saat diliminde vade, decimal(19,4) para ve ISO 4217 kodu, UTF-8 kullanılır. Null açıkça modellenir. Kritik yazmalar idempotenttir. Sürümle iyimser eşzamanlılık, tekillik kısıtları ve kapasitede satır kilidi uygulanır. Silme politikası domain.md içindedir.
 
 ## Known traps
-<!-- Starts empty. One line per trap of this stack that a builder can know up front:
-     "<trap> — <what to do instead> — from <spec/finding>". A line is added when triage marks a
-     finding real and the reviewer says a build-time rule would have caught it; the human
-     approves it at triage as Amendment A-n and the Developer writes it in the fix round.
-     Builders read this section before the first plan step.
-     A trap that tooling can catch moves to "Enforced by tooling" instead. -->
+- N+1 için projection ve kontrollü yükleme, salt okumada AsNoTracking kullanılır. Liste filtreleme, sıralama ve sayfalama sunucudadır. Büyük tablolarda gerekirse sanallaştırma uygulanır.
+- Merkezi kurum filtresi izolasyon testleriyle korunur. İşlem içinde dış servis çağrılmaz. Outbox ve Hangfire tekrarları güvenli olmalıdır.
+- Büyük Excel girdileri sınırlı ve parçalı işlenir. Türkçe arama ve kimlik karşılaştırmalarında kültür açıkça seçilir.
+- TanStack Query anahtarlarına kurum kapsamı eklenir. Hesap veya kurum değişince önbellek temizlenir. Yazma sonrası ilgili sorgular geçersiz kılınır. Çift gönderim arayüzde de engellenir.
+- Fonksiyonel bileşenler ve Hooks kullanılır. Yeniden çizim ölçümle iyileştirilir. Her veri ekranı yükleme, boş ve hata durumlarını kapsar. Mobil uyum, kamera yerine elle giriş ve WCAG 2.2 AA hedeflenir.
+- Üretimde kontrolsüz migration yasaktır. Geri dönüş planı incelenir. nArchitecture ve paket güncellemelerinde özelleştirmeler ve uyumluluk test edilir.
+- Her değişiklikte mevcut kod ve bağımlılıklar önce incelenir, sonrasında önceki kod, etkilenen modüller, testler ve belgeler güncel davranışa göre gözden geçirilir. SOLID, DRY, KISS ve YAGNI gözetilir. Tekrar, ölü kod, gereksiz soyutlama ve kalıcı geçici çözüm önlenir. Yeni risk, kök neden, önlem ve teknik borç kaydedilir. Belirsizlik açıklanır, karar gerekçelendirilir, kanıtsız tamamlanma bildirilmez.
 
 ## Enforced by tooling
-<!-- List what the compiler/linter/analyzers already enforce, so review doesn't re-litigate it.
-Wire new rules into `scripts/check` whenever possible — prose is advice, tooling is law. -->
+İskeletle etkinleşecek kontroller C# Nullable Reference Types, TypeScript strict, gerekçesiz any yasağı, OpenAPI'den üretilmiş istemci tipleri, derleme, biçim, lint ve mimari testlerdir.

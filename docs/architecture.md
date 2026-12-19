@@ -1,25 +1,40 @@
 # Architecture
 
-> **Template — filled during bootstrap.** Describe the architecture you *decided on*, not an
-> aspiration. Agents read this file before planning; vague answers here become vague code.
-
 ## System overview
-<!-- 3–6 sentences: what the system is, its architectural style (monolith / modular monolith /
-services / etc.), and the one-line reason for that choice (link the ADR). -->
+Kurum içi tek kurulumda nArchitecture tabanlı modüler monolit, Clean Architecture, CQRS ve DDD ilkeleri uygulanır. Nginx arkasındaki React istemcisi yalnız sürümlü REST/OpenAPI sözleşmesiyle konuşur. PostgreSQL tek veritabanıdır. Modüller kendi verilerini mantıksal olarak ayırır. Dosyalar kurum deposunda, referans ve özetleri veritabanındadır. Dağıtım Docker Compose ile yapılır.
 
 ## Modules / components and ownership
-<!-- One row per module: single responsibility + the data it owns (conceptual, not table-level). -->
 
-| Module | Single responsibility | Owns |
-|---|---|---|
-| | | |
+| Modül | Sorumluluk ve veri |
+|---|---|
+| Identity | Hesap, oturum, rol ve izin |
+| Organization | Kurum ve departman |
+| Personnel | Çalışan kartı ve ayrılış takibi |
+| Location | Şube, bina, oda, depo ve sorumlu |
+| Catalog | Kategori, üretici, model ve tekil takip politikası |
+| Asset | Cihaz kimliği, etiket, durum, kayıtlı konum ve sürüm |
+| Assignment | Teslim talebi, zimmet, iade ve devir |
+| Transfer | Şubeler arası sevk ve kabul |
+| Maintenance | Arıza, garanti, servis ve değişim |
+| Stocktake | Sayım listesi, gözlem, fark ve mutabakat |
+| Licensing | Sözleşme, dönemsel hak ve koltuk tahsisi |
+| Procurement | Tedarikçi ve sipariş referansı |
+| Document | Tutanak, kanıt, dosya özeti ve sürüm |
+| ImportExport | Dosya eşleme, satır kararı ve dışa aktarım |
+| Notification | Bildirim, tekrar önleme ve hatırlatma |
+| Reporting | Filtreli okuma modelleri ve pano |
+| Audit | Eklemeli denetim izi |
+| AI | İsteğe bağlı katalog önerisi ve model sürümü |
+| Settings | Kurumsal ayarlar ve politika sürümleri |
 
 ## Communication rules
-<!-- When is a direct call allowed, when an event/message, when is it forbidden? -->
+Her katmanda modül klasörleri bulunur. Komutlar yazmayı, sorgular okumayı yürütür. Modüller arası anlık kararlar açık uygulama sözleşmelerinden geçer. Teslim kabulünde Assignment, Asset ve Audit aynı PostgreSQL işlemini paylaşır. Belge referansı da bu işlemde kesinleşir. Hata halinde tamamı geri alınır. Domain olaylarından doğan bildirimler aynı işlemde outbox'a yazılır. Hangfire tüketicisi yinelenen mesajı ikinci kez işlemez. AI kapalıyken elle eşleme çalışır.
 
 ## Forbidden dependencies (make them testable)
-<!-- Concrete prohibitions an architecture test could assert, e.g.
-"Module A never accesses Module B's internal types or storage — only its public interface." -->
+- `src/backend/ITInventory.Domain` diğer proje katmanlarına ve altyapıya bağımlı olamaz. Application yalnız Domain'e dayanır. EF Core, HTTP ve dosya sistemi ayrıntılarını içermez.
+- Persistence ve Infrastructure, Application portlarını uygular ve Domain'i kullanabilir. WebAPI bu iki katmana yalnız bağımlılık kaydında erişir. Controller iş kuralı içermez.
+- Başka modülün repository veya iç türlerine erişim ve tablolarına doğrudan yazma yasaktır. NetArchTest katman ve ad alanı sınırlarını denetler. SQL erişimi ayrıca inceleme ve entegrasyon testine tabidir.
+- `src/frontend/src` altında app, routes ve layouts akışı kurar. features her modülün ekran, istemci, bileşen, doğrulama ve testlerini tutar. shared ortak tasarım sistemini içerir ve features'a bağımlı olamaz.
 
 ## Deliberately out of scope
-<!-- Conscious non-goals for the current version. -->
+v1 çevrimiçi çalışır. Mikroservis, Redis, RabbitMQ ve Kubernetes için ölçülmüş ihtiyaç aranır. Muhasebe, amortisman, satın alma onayı, uzaktan cihaz yönetimi ve cihazdaki verinin silinmesi dış sistemlerdedir. Sonuç kanıtı varlığa bağlanır.

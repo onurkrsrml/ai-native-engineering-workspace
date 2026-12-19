@@ -1,18 +1,22 @@
 # Testing
 
-> **Template — filled during bootstrap.**
-
 ## The contract
 - Every acceptance criterion maps to at least one test (criterion ↔ test map lives in the plan).
 - Tests assert **behavior**, not implementation details or mere status codes.
 - The whole suite runs inside `scripts/check` — one command, everywhere.
 
 ## Frameworks & layout
-<!-- Test framework(s), where tests live, naming pattern. -->
+tests/backend altında xUnit, NSubstitute, WebApplicationFactory, PostgreSQL 18 Testcontainers ve NetArchTest kullanılır. tests/frontend altında Vitest, React Testing Library, MSW ve axe-core kullanılır. Test adı koşulu ve beklenen davranışı belirtir. Performans k6 ile ölçülür.
 
 ## What must be tested
-<!-- e.g. every business rule (BR-n), every boundary/forbidden dependency; the e2e journeys and
-     budget, if the project has e2e at all (Test layers). -->
+- Kabul kriterleri ve kritik iş kurallarının %100'ü plan içinde davranış testleriyle eşlenir. Her BR, yasak bağımlılık, kurum ve rol sınırı, geri alma, yeniden deneme, eklemeli denetim, saklama, anonimleştirme ve AI kapalı çalışma sınanır. Her hata düzeltmesi uygun regresyon testi içerir. Üretici doğrulayıcı olamaz.
+- Asgari satır kapsamı Domain %95, Application %90, Persistence %80, Infrastructure %75, WebAPI %80, frontend iş mantığı %85, bileşenler %80 ve proje toplamı %85'tir.
+- Playwright için toplam 5 yolculuk ve 10 dakika üst sınırı uygulanır. Giriş ve kurum izolasyonu, Excel'den etiketlemeye, teslimden iadeye, QR sayımdan fark çözümüne, lisans oluşturmadan geri almaya kadar akışlar sınanır. Playwright uygulama süreçlerini başlatır ve hata dahil her çıkışta kapatır. İzole veri, sabit saat, dil, tohum ve kapalı animasyon kullanılır. UI durumları bileşen testinde, görsel kriterler ayrıca ekran görüntüsüyle kanıtlanır.
+- Hızlı profil derleme, biçim, lint, tip, birim, mimari ve bileşen testlerini içerir. Tam profil ayrıca entegrasyon, E2E, kapsam, güvenlik ve performans ölçer.
+
+### Pilot
+25.000 cihaz, 250.000 hareket ve 30 eşzamanlı kullanıcıyla liste ve kart p95 ≤ 2 sn, kurum ağında tarama p95 ≤ 1 sn, AI hariç 10.000 satır önizleme ≤ 60 sn olmalıdır. Bunlar ürün sınırı oluşturmaz.
+Dört haftalık pilotta iki lokasyon, en az 500 cihaz ve bir sözleşme önerilir. Aynı dosyanın ikinci yüklemesinde sıfır mükerrer, çelişen 20 satırda 20 inceleme beklenir. Aynı cihaz ve son koltuk için ayrı ayrı 100 çift eşzamanlı isteğin her çiftinde tek başarı beklenir. Kısmi iadede diğer zimmet açık kalır. Rastgele 30 teslimin tamamında kabul eden, zaman ve belgeye ulaşılır. Açılış listesinin en az %95'i yerinde doğrulanır. Liste dışı ve uzaktan teyitler oranı artırmaz. Kalan her satırın sorumlusu ve kararı bulunur. Etiketli 200 satırda doğru öneri oranı ≥ %95 ve öneri kapsamı ≥ %60 koşullarından biri sağlanmazsa AI kapalı başlatılır.
 
 ## Test layers
 1. **The cheapest test that proves the criterion.** Unit first, then component or integration
@@ -180,3 +184,6 @@ result depends on the machine's speed. Turn motion off in both places the stack 
 tool's setting (e.g. a reduced-motion preference) and the app's own switch for test builds.
 Bootstrap records how this stack does it under "Frameworks & layout"; a decision that is not
 obvious gets an ADR.
+
+## Yerel doğrulama
+Bootstrap sırasında macOS /bin/sh, scripts/doctor satır 126 ve scripts/check satır 69'daki case ifadesini ayrıştıramadı. Bu makinede aynı betikleri `/bin/dash scripts/doctor --strict`, `/bin/dash scripts/check` ve `/bin/dash scripts/check --fast` ile çalıştır. İç içe betik çağrılarını ilk iskeletin planında ayrıca doğrula. Yorum satırlarından oluşan check.conf henüz test kanıtı sağlamaz. İlk iskeletin PLAN aşamasında her profilin ortam gereksinimlerini değerlendir, BUILD aşamasında iki profilde de kalıntı ölç.
