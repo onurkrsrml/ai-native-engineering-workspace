@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
   <ItemGroup>
+    <None Include="../../deploy/docker/init.sql" Link="init.sql" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/backend/ITInventory.Application/ITInventory.Application.csproj" />
     <ProjectReference Include="../../src/backend/ITInventory.Domain/ITInventory.Domain.csproj" />
@@ -13,5 +14,8 @@
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 </Project>

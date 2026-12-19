@@ -3,4 +3,7 @@
     <ProjectReference Include="../ITInventory.Domain/ITInventory.Domain.csproj" />
     <ProjectReference Include="../ITInventory.Application/ITInventory.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
 </Project>
