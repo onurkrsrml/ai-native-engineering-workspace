@@ -115,8 +115,18 @@ ancestry() {
   awk -F'\t' -v me="$$" '{ pp[$1] = $2 } END { a = me; printf "1"
          for (i = 0; i < 64 && a != "" && a != "0" && a != "1"; i++) { printf " %s", a; a = pp[a] } print "" }' "$1"
 }
+# Yalnız launchd kayıtlı hizmetin çalışan PID değerini doğrularsa ayır.
+taskgated_pid() {
+  [ "$os" = darwin ] || return 0
+  service=$(launchctl print system/com.apple.taskgated-helper 2>/dev/null) || return 0
+  printf '%s\n' "$service" | awk '
+    $1 == "path" && $3 == "/System/Library/LaunchDaemons/com.apple.taskgated-helper.plist" { plist = 1 }
+    $1 == "program" && $3 == "/usr/libexec/taskgated-helper" { program = 1 }
+    $1 == "pid" && $3 ~ /^[1-9][0-9]*$/ { pid = $3 }
+    END { if (plist && program && pid > 1) print pid }'
+}
 attribute() {
-  awk -F'\t' -v os="$os" -v anc="$(ancestry "$2")" '
+  awk -v helper="$(taskgated_pid)" -F'\t' -v os="$os" -v anc="$(ancestry "$2")" '
     BEGIN { n = split(anc, a, " "); for (i = 1; i <= n; i++) isanc[a[i]] = 1 }
     # younger(): on Windows, the live process under the parent pid was created after the child
     # (string compare, exact) — the pid was reused, the real parent is gone.
@@ -133,6 +143,7 @@ attribute() {
         if ((p FS id[p]) in base) { verdict = "F"; break }
         cs = since[p]; p = pp[p]
       }
+      if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && $1 == helper && $6 == "/usr/libexec/taskgated-helper") verdict = "F"
       # Darwin: yalnız launchd altındaki bilinen Spotlight işçisini ayrı raporla.
       if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && $6 == "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared -s mdworker -c MDSImporterWorker -m com.apple.mdworker.shared") verdict = "F"
       printf "%s\t%s\t%s\t%s\n", verdict, $1, label, $6
