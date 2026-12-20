@@ -27,19 +27,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: İstemci ve sözleşme bağımlılıkları
+      - id: dependencies
+        name: İstemci ve sözleşme bağımlılıkları
         run: |
           npm ci --prefix tools/openapi
           npm ci --prefix src/frontend
           src/frontend/node_modules/.bin/playwright install --with-deps chromium
-      # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
-      - name: Verification contract
-        run: |
-          if [ -f scripts/check.conf ]; then
-            ./scripts/check
-          else
-            echo "scripts/check.conf not present yet (pre-bootstrap) — skipping."
-          fi
+      - name: Hızlı profilde kalıntı kontrolü (iki koşu)
+        run: ./scripts/residue --fast
+      - name: Tam profilde kalıntı kontrolü (iki koşu)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: ./scripts/residue
 
   extension:
     runs-on: ubuntu-latest
