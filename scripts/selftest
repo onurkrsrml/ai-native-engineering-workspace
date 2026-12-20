@@ -250,7 +250,11 @@ case "$2" in
   system)
     echo "4323 - com.apple.taskgated-helper"
     echo "4325 - com.apple.example"
-    echo "4324 - com.apple.system-example" ;;
+    if [ -n "${PRIVATE_XPC:-}" ]; then
+      echo "pid/$PRIVATE_XPC"
+    else
+      echo "4324 - com.apple.system-example"
+    fi ;;
   gui/*/com.apple.mdworker.shared.123)
     echo "path = /System/Library/LaunchAgents/com.apple.mdworker.shared.plist"
     echo "program = /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared"
@@ -272,6 +276,7 @@ case "$2" in
     echo "program = /System/Library/Example Service.xpc/Contents/MacOS/Worker"
     echo "pid = 4324" ;;
   pid/4324)
+    [ -z "${PRIVATE_XPC:-}" ] || exit 1
     [ -z "${SYSTEM_BUNDLE:-}" ] || exit 1
     echo "handle = 4324"
     echo "creator = Worker[4324]"
@@ -281,9 +286,23 @@ esac
 EOF2
 cat > "$TMP/fakemac/codesign" <<'EOF2'
 #!/bin/sh
-[ "$1" = --verify ] && [ "$2" = "-R=anchor apple" ] && [ -z "${BAD_SIGNATURE:-}" ]
+[ "$1" = --verify ] && [ -z "${BAD_SIGNATURE:-}" ] || exit 1
+if [ "$3" = "/System/Library/Example Service.xpc" ]; then
+  [ "$2" = '-R=anchor apple and identifier "com.apple.Example"' ]
+else
+  [ "$2" = "-R=anchor apple" ]
+fi
 EOF2
-chmod +x "$TMP/fakemac/launchctl" "$TMP/fakemac/codesign"
+cat > "$TMP/fakemac/plutil" <<'EOF2'
+#!/bin/sh
+[ "$4" = "/System/Library/Example Service.xpc/Contents/Info.plist" ] || exit 1
+case "$2" in
+  CFBundleExecutable) echo "$XPC_CASE" ;;
+  CFBundleIdentifier) echo com.apple.Example ;;
+  *) exit 1 ;;
+esac
+EOF2
+chmod +x "$TMP/fakemac/plutil" "$TMP/fakemac/launchctl" "$TMP/fakemac/codesign"
 spotlight_test() {
   echo 0 > "$TMP/fakemac/count"
   run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd SPOTLIGHT=1 LOOKALIKE="$1" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
@@ -309,7 +328,7 @@ exits 1 "Darwin: unavailable service metadata does not hide a survivor"
 has "  survivor  4323" "unverified helper is reported"
 apple_service_test() {
   echo 0 > "$TMP/fakemac/count"
-  run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd SYSTEM_BUNDLE="${4:-}" XPC_CASE="$1" PROGRAM_NAME="$2" BAD_SIGNATURE="$3" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
+  run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd PRIVATE_XPC="${5:-}" SYSTEM_BUNDLE="${4:-}" XPC_CASE="$1" PROGRAM_NAME="$2" BAD_SIGNATURE="$3" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
 }
 apple_service_test "Example Service" example ""
 exits 0 "Darwin: signed launchd and XPC records agree with the snapshot"
@@ -329,6 +348,18 @@ has "  not from check  4324" "system XPC remains visible"
 apple_service_test restricted example "" "Other Service"
 exits 1 "Darwin: unrelated system XPC bundle is not proof"
 has "  survivor  4324" "mismatched system XPC remains a survivor"
+apple_service_test Worker example "" "" 4324
+exits 0 "Darwin: system PID and signed bundle identify private XPC"
+has "  not from check  4324" "private XPC remains visible"
+apple_service_test Worker example "" "" 6789
+exits 1 "Darwin: private XPC requires a matching system PID"
+has "  survivor  4324" "other PID does not hide the process"
+apple_service_test Different example "" "" 4324
+exits 1 "Darwin: private XPC requires its declared binary"
+has "  survivor  4324" "a different executable stays visible"
+apple_service_test Worker example 1 "" 4324
+exits 1 "Darwin: private XPC requires an Apple signature"
+has "  survivor  4324" "unsigned private XPC is a survivor"
 # The Windows path on any machine: a fake uname, powershell.exe (pid, ppid, creation time, name,
 # command) and MSYS ps -el. Baseline: claude.exe 500; MSYS bash 550 (msys 50) and, under it, bash
 # 600 (msys 60) of another session. After the baseline 550 exits, so 600's MSYS parent becomes 1:

@@ -122,8 +122,12 @@ darwin_services() (
   awk -F '\t' '$2 == 1 && $6 ~ /^\/(System\/Library|usr\/libexec|usr\/sbin|usr\/bin)\// { print $1 }' "$1" > "$TMP/candidates"
   [ -s "$TMP/candidates" ] || exit 0
   uid=$(id -u) || exit 0
+  : > "$TMP/system-pids"
   for domain in system "gui/$uid" "user/$uid"; do
     listing=$(launchctl print "$domain" 2>/dev/null) || continue
+    if [ "$domain" = system ]; then
+      printf '%s\n' "$listing" | awk '$1 ~ /^pid\/[0-9]+$/ && NF == 1 {print $1}' > "$TMP/system-pids"
+    fi
     printf '%s\n' "$listing" | awk -v domain="$domain" '
       NR == FNR { candidate[$1] = 1; next }
       $1 in candidate && $3 ~ /^com[.]apple[.][A-Za-z0-9_.-]+$/ { print $1, domain "/" $3 }
@@ -135,7 +139,7 @@ darwin_services() (
     awk -F '\t' -v pid="$pid" -v exe="$exe" '
       $1 == pid && ($6 == exe || index($6, exe " ") == 1) { match_found = 1 }
       END { exit !match_found }' "$1" || continue
-    verified=no
+    verified=no; conflicting=no
     while read -r jobpid job; do
       [ "$pid" = "$jobpid" ] || continue
       record=$(launchctl print "$job" 2>/dev/null) || continue
@@ -152,14 +156,26 @@ darwin_services() (
         }'; then
         verified=yes
         break
+      else
+        conflicting=yes
       fi
     done < "$TMP/jobs"
+    [ "$conflicting" = no ] || continue
     # XPC hizmetleri genel listede bulunmayabilir. Paket kaynağı ve oluşturucu eşleşmelidir.
     case "$verified:$exe" in
       no:/System/Library/*.xpc/Contents/MacOS/*)
         origin=${exe%/Contents/MacOS/*}
-        record=$(launchctl print "pid/$pid" 2>/dev/null) || continue
-        if printf '%s\n' "$record" | awk -v pid="$pid" -v origin="$origin" '
+        if ! record=$(launchctl print "pid/$pid" 2>/dev/null); then
+          # Kısıtlı sistem PID alanında imzalı paketin kendi kaynak kaydını doğrula.
+          grep -Fxq "pid/$pid" "$TMP/system-pids" || continue
+          plist="$origin/Contents/Info.plist"
+          binary=$(plutil -extract CFBundleExecutable raw "$plist" 2>/dev/null) || continue
+          [ "$origin/Contents/MacOS/$binary" = "$exe" ] || continue
+          identifier=$(plutil -extract CFBundleIdentifier raw "$plist" 2>/dev/null) || continue
+          printf '%s\n' "$identifier" | grep -Eq '^com[.]apple[.][A-Za-z0-9_.-]+$' || continue
+          codesign --verify -R="anchor apple and identifier \"$identifier\"" "$origin" >/dev/null 2>&1 || continue
+          verified=yes
+        elif printf '%s\n' "$record" | awk -v pid="$pid" -v origin="$origin" '
           $1 == "handle" { actual = $3 }
           $1 == "originator" { sub(/^[[:space:]]*originator = /,""); bundle = $0 }
           $1 == "creator" && $0 ~ ("\\[" pid "\\]$") { creator = 1 }
