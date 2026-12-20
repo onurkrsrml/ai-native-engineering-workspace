@@ -134,3 +134,96 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
   await expect(page.locator("code")).toHaveText(id);
   expect(app.count()).toBe("1");
 });
+
+test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({ page }) => {
+  if (!app) throw new Error("Test ortamı kurulamadı.");
+  const { createHmac } = await import("node:crypto");
+  const account = app.privilegedAccount();
+  const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
+  const contrast = async () => {
+    const violations = await page.evaluate(async (source) => {
+      const check = window as typeof window & {
+        axe: {
+          run: (
+            doc: Document,
+            opts: object,
+          ) => Promise<{ violations: { id: string }[] }>;
+        };
+      };
+      if (!check.axe) window.eval(source);
+      return (
+        await check.axe.run(document, {
+          runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+        })
+      ).violations.map((violation) => violation.id);
+    }, axe);
+    expect(violations).toEqual([]);
+  };
+  await page.goto(app.base);
+  await page.goto(app.base + "/envanter");
+  await expect(page).toHaveURL(/\/oturum-ac$/);
+  await contrast();
+  const username = page.getByLabel("Kullanıcı adı");
+  await page.keyboard.press("Tab");
+  await expect(username).toBeFocused();
+  await expect(username).toHaveCSS("outline-width", "3px");
+  await page.keyboard.insertText(account.account);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Parola")).toBeFocused();
+  await page.keyboard.insertText(account.password);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Oturum aç" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const code = page.getByLabel("Doğrulama kodu");
+  await expect(code).toBeFocused();
+  await expect(code).toHaveCSS("outline-style", "solid");
+  await contrast();
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...account.authenticator]
+    .map((character) =>
+      alphabet.indexOf(character).toString(2).padStart(5, "0"),
+    )
+    .join("");
+  const secret = Buffer.from(
+    bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", secret).update(counter).digest();
+  const token = (
+    (digest.readUInt32BE(digest[digest.length - 1] & 15) & 0x7fffffff) %
+    1_000_000
+  )
+    .toString()
+    .padStart(6, "0");
+  await page.keyboard.insertText(token);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Doğrula" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const content = page.getByText("Kuzey kurumu deneme envanteri");
+  await expect(content).toBeVisible();
+  await page.goto(app.base + "/envanter?visit=2");
+  await expect(content).toBeVisible();
+  await contrast();
+  await page.keyboard.press("Tab");
+  const logout = page.getByRole("button", { name: "Oturumu kapat" });
+  await expect(logout).toBeFocused();
+  await expect(logout).toHaveCSS("outline-color", "rgb(16, 91, 182)");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
+  const revalidation = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/inventory-preview") &&
+      response.status() === 401,
+    { timeout: 15_000 },
+  );
+  await page.goBack();
+  await revalidation;
+  await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
+  await expect(content).toHaveCount(0);
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
+  await expect(content).toHaveCount(0);
+});

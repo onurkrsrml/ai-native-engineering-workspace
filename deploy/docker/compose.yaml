@@ -34,6 +34,8 @@ services:
       ASPNETCORE_URLS: https://+:8443
       ASPNETCORE_Kestrel__Certificates__Default__Path: /run/api/api.crt
       ASPNETCORE_Kestrel__Certificates__Default__KeyPath: /run/api/api.key
+      SyntheticAccess__Enabled: ${SYNTHETIC_ACCESS_ENABLED:-false}
+      SyntheticAccess__SecretsFile: /run/api/synthetic-users
       Trial__Enabled: "true"
       Trial__Origin: https://127.0.0.1:${TRIAL_PORT}
       Trial__PasswordFile: /run/api/password
