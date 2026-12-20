@@ -1,6 +1,6 @@
 # Spec 0001 — IT Envanter v0.1.0 · İlk uçtan uca çalışan teknik altyapı
 
-- Status: In progress
+- Status: Shipped
 - Mode: strict
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -29,29 +29,29 @@ BT ekibi yeni bir yerel kurulumun çalıştığını tarayıcıdan doğrulamak i
 - Yalnız v0.1.0 için aynı makinedeki yalıtılmış sentetik denemeye oturum açmadan erişilebilir. İstisna kurumsal ortamda ve üretimde geçersizdir.
 
 ## Acceptance criteria
-- [ ] AC-1 — Bağımsız doğrulayıcı yalnız belgelenen önkoşul ve talimatlarla temiz yerel kurulum yapar, ekranı açar ve IT Envanter ile v0.1.0 bilgilerini görür.
-- [ ] AC-2 — İlk başarılı okumada kayıt yoksa Türkçe boş durum ve denemeyi başlatma seçeneği görünür.
-- [ ] AC-3 — Okuma veya yazma sürerken bekleme göstergesi görünür ve aynı işlem ikinci kez başlatılamaz.
-- [ ] AC-4 — İlk başarılı denemede sistem tek kayıt oluşturur. Tekrarlanan istekte, sayfa yenilendiğinde ve veri hizmeti dahil olağan yeniden başlatma sonrasında kayıt sayısı bir kalır. Görünen sentetik kayıt kimliği değişmez.
-- [ ] AC-5 — Okuma kesintisinde veya yazma yanıtı kaybolduğunda boş sonuç veya sahte başarı gösterilmez. Teknik ayrıntı içermeyen Türkçe hata ve yeniden deneme görünür. Hizmet döndüğünde tekrar deneme kalıcı durumu gösterir. Yanıtı kaybolan yazma tamamlanmışsa aynı kayıt görünür ve ikinci kayıt oluşmaz.
-- [ ] AC-6 — Ekranda serbest metin alanı bulunmaz. Serbest metin içeren geçersiz kayıt isteği reddedilir, açıklama güvenli ve Türkçedir, kalıcı veri değişmez.
-- [ ] AC-7 — Yalıtılmış yerel ortamda aynı makineden oturumsuz okuma ve oluşturma mümkündür. Kurumsal ve üretim ortamlarında bu istisna uygulanmaz. Başka bir makineden deneme kaydını okuma ve oluşturma girişimleri başarısız olur. Yerel veri değişmez.
-- [ ] AC-8 — Tüm durumlar PDF’nin kurumsal görsel diline uygun olarak 360, 768 ve 1440 CSS piksel genişliklerinde içerik kaybı olmadan görüntülenir. Etiketler erişilebilirdir, klavyeyle tüm eylemlere görünür odakla ulaşılır ve kontrast WCAG 2.2 AA koşullarını karşılar.
-- [ ] AC-9 — Hızlı ve tam profiller çalıştırdıkları gerçek otomatik kontrolleri raporlar. Her profilde bir kontrolün kasıtlı başarısızlığı profilin başarısız sonucuna yansır.
-- [ ] AC-10 — İki profil de başarı ve hata çıkışında başlattığı süreç, geçici servis ve test verilerini temizler. Kullanıcının mevcut deneme kaydı değişmez. Tekrar çalıştırma önceki test verisinden etkilenmez.
+- [x] AC-1 — Bağımsız doğrulayıcı yalnız belgelenen önkoşul ve talimatlarla temiz yerel kurulum yapar, ekranı açar ve IT Envanter ile v0.1.0 bilgilerini görür.
+- [x] AC-2 — İlk başarılı okumada kayıt yoksa Türkçe boş durum ve denemeyi başlatma seçeneği görünür.
+- [x] AC-3 — Okuma veya yazma sürerken bekleme göstergesi görünür ve aynı işlem ikinci kez başlatılamaz.
+- [x] AC-4 — İlk başarılı denemede sistem tek kayıt oluşturur. Tekrarlanan istekte, sayfa yenilendiğinde ve veri hizmeti dahil olağan yeniden başlatma sonrasında kayıt sayısı bir kalır. Görünen sentetik kayıt kimliği değişmez.
+- [x] AC-5 — Okuma kesintisinde veya yazma yanıtı kaybolduğunda boş sonuç veya sahte başarı gösterilmez. Teknik ayrıntı içermeyen Türkçe hata ve yeniden deneme görünür. Hizmet döndüğünde tekrar deneme kalıcı durumu gösterir. Yanıtı kaybolan yazma tamamlanmışsa aynı kayıt görünür ve ikinci kayıt oluşmaz.
+- [x] AC-6 — Ekranda serbest metin alanı bulunmaz. Serbest metin içeren geçersiz kayıt isteği reddedilir, açıklama güvenli ve Türkçedir, kalıcı veri değişmez.
+- [x] AC-7 — Yalıtılmış yerel ortamda aynı makineden oturumsuz okuma ve oluşturma mümkündür. Kurumsal ve üretim ortamlarında bu istisna uygulanmaz. Başka bir makineden deneme kaydını okuma ve oluşturma girişimleri başarısız olur. Yerel veri değişmez.
+- [x] AC-8 — Tüm durumlar PDF’nin kurumsal görsel diline uygun olarak 360, 768 ve 1440 CSS piksel genişliklerinde içerik kaybı olmadan görüntülenir. Etiketler erişilebilirdir, klavyeyle tüm eylemlere görünür odakla ulaşılır ve kontrast WCAG 2.2 AA koşullarını karşılar.
+- [x] AC-9 — Hızlı ve tam profiller çalıştırdıkları gerçek otomatik kontrolleri raporlar. Her profilde bir kontrolün kasıtlı başarısızlığı profilin başarısız sonucuna yansır.
+- [x] AC-10 — İki profil de başarı ve hata çıkışında başlattığı süreç, geçici servis ve test verilerini temizler. Kullanıcının mevcut deneme kaydı değişmez. Tekrar çalıştırma önceki test verisinden etkilenmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 |
+| Fix rounds | 1 |
+| Review findings: real / noise / deferred | 4 / 0 / 0 |
+| Regressions introduced | 0 (tespit edilen) |
+| Bugs escaped to production | Üretime dağıtılmadı |
