@@ -20,6 +20,8 @@ FluentValidation girişleri, Domain iş kurallarını denetler. Merkezi middlewa
 UUID v7, UTC timestamptz, takvim için DateOnly/date, ISO 8601 API tarihleri, kurum saat diliminde vade, decimal(19,4) para ve ISO 4217 kodu, UTF-8 kullanılır. Null açıkça modellenir. Kritik yazmalar idempotenttir. Sürümle iyimser eşzamanlılık, tekillik kısıtları ve kapasitede satır kilidi uygulanır. Silme politikası domain.md içindedir.
 
 ## Known traps
+
+- TanStack Query çevrimdışıyken istekleri bekletebilir. `paused` başarılı boş okuma sayılmaz. Yerel API için okuma ve yazmada `networkMode: "always"` kullan.
 - N+1 için projection ve kontrollü yükleme, salt okumada AsNoTracking kullanılır. Liste filtreleme, sıralama ve sayfalama sunucudadır. Büyük tablolarda gerekirse sanallaştırma uygulanır.
 - Merkezi kurum filtresi izolasyon testleriyle korunur. İşlem içinde dış servis çağrılmaz. Outbox ve Hangfire tekrarları güvenli olmalıdır.
 - Büyük Excel girdileri sınırlı ve parçalı işlenir. Türkçe arama ve kimlik karşılaştırmalarında kültür açıkça seçilir.

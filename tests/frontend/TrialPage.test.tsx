@@ -1,7 +1,11 @@
 import { expect, it } from "vitest";
 import { screen, render, fireEvent } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import axe from "axe-core";
 import { server } from "./setup";
 import { TrialPage } from "../../src/frontend/src/features/settings/TrialPage";
@@ -88,3 +92,33 @@ it.each([400, 403, 503, 200])(
     expect(screen.queryByText("Henüz deneme kaydı yok")).toBeNull();
   },
 );
+
+it("çevrimdışıyken yerel okumayı, yeniden denemeyi ve yazmayı bekletmez", async () => {
+  const previous = onlineManager.isOnline();
+  let reads = 0;
+  let writes = 0;
+  server.use(
+    http.get(url, () =>
+      ++reads === 1 ? HttpResponse.error() : HttpResponse.json({ trial: null }),
+    ),
+    http.post(url, () => {
+      writes++;
+      return HttpResponse.json({ trial });
+    }),
+  );
+  try {
+    onlineManager.setOnline(false);
+    start();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Yeniden dene" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Deneme kaydı oluştur" }),
+    );
+    await screen.findByText(trial.id);
+    expect(reads).toBe(2);
+    expect(writes).toBe(1);
+  } finally {
+    onlineManager.setOnline(previous);
+  }
+});

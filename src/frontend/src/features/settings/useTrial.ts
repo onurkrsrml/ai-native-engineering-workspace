@@ -9,12 +9,14 @@ export function useTrial() {
   const read = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => request("GET", signal),
+    networkMode: "always",
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
   const write = useMutation({
     mutationFn: () => request("POST"),
+    networkMode: "always",
     retry: false,
     onSuccess: (data) => {
       client.setQueryData(key, data);
