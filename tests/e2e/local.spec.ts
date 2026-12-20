@@ -28,12 +28,23 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
       expect(
         await page.evaluate(() =>
           [...document.querySelectorAll("body,section,aside,button,dd")].every(
-            (el) => el.scrollWidth <= el.clientWidth + 1,
+            (el) =>
+              el.scrollWidth <= el.clientWidth + 1 &&
+              el.scrollHeight <= el.clientHeight + 1,
           ),
         ),
       ).toBe(true);
-      await page.getByRole("button").focus();
-      await expect(page.getByRole("button")).toBeFocused();
+      const button = page.getByRole("button");
+      if (await button.evaluate((el) => el === document.activeElement)) {
+        await page.keyboard.press("Shift+Tab");
+        await expect(button).not.toBeFocused();
+      }
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await expect(button).toHaveCSS("outline-style", "solid");
+      await expect(button).toHaveCSS("outline-width", "3px");
+      await expect(button).toHaveCSS("outline-color", "rgb(16, 91, 182)");
       const errors = await page.evaluate(async (source) => {
         const check = window as typeof window & {
           axe: {
@@ -73,6 +84,10 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
   release();
   await verify("empty");
   expect(app.count()).toBe("0");
+  let finishWrite!: () => void;
+  const writing = new Promise<void>((resolve) => {
+    finishWrite = resolve;
+  });
   let id = "";
   await page.route(
     path,
@@ -80,11 +95,20 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
       const response = await route.fetch();
       expect(response.ok()).toBeTruthy();
       id = (await response.json()).trial.id;
+      await writing;
       await route.abort();
     },
     { times: 1 },
   );
   await page.keyboard.press("Enter");
+  try {
+    await expect(
+      page.getByRole("heading", { name: "Kayıt oluşturuluyor…" }),
+    ).toBeVisible();
+    await verify("busy");
+  } finally {
+    finishWrite();
+  }
   await verify("error");
   expect(app.count()).toBe("1");
   await page.getByRole("button", { name: "Yeniden dene" }).click();
