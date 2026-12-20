@@ -1,18 +1,22 @@
 # Testing
 
-> **Template — filled during bootstrap.**
-
 ## The contract
 - Every acceptance criterion maps to at least one test (criterion ↔ test map lives in the plan).
 - Tests assert **behavior**, not implementation details or mere status codes.
 - The whole suite runs inside `scripts/check` — one command, everywhere.
 
 ## Frameworks & layout
-<!-- Test framework(s), where tests live, naming pattern. -->
+tests/backend altında xUnit, NSubstitute, WebApplicationFactory, PostgreSQL 18 Testcontainers ve NetArchTest kullanılır. tests/frontend altında Vitest, React Testing Library, MSW ve axe-core kullanılır. Test adı koşulu ve beklenen davranışı belirtir. Performans k6 ile ölçülür.
 
 ## What must be tested
-<!-- e.g. every business rule (BR-n), every boundary/forbidden dependency; the e2e journeys and
-     budget, if the project has e2e at all (Test layers). -->
+- Kabul kriterleri ve kritik iş kurallarının %100'ü plan içinde davranış testleriyle eşlenir. Her BR, yasak bağımlılık, kurum ve rol sınırı, geri alma, yeniden deneme, eklemeli denetim, saklama, anonimleştirme ve AI kapalı çalışma sınanır. Her hata düzeltmesi uygun regresyon testi içerir. Üretici doğrulayıcı olamaz.
+- Asgari satır kapsamı Domain %95, Application %90, Persistence %80, Infrastructure %75, WebAPI %80, frontend iş mantığı %85, bileşenler %80 ve proje toplamı %85'tir.
+- Playwright için toplam 5 yolculuk ve 10 dakika üst sınırı uygulanır. Giriş ve kurum izolasyonu, Excel'den etiketlemeye, teslimden iadeye, QR sayımdan fark çözümüne, lisans oluşturmadan geri almaya kadar akışlar sınanır. Playwright uygulama süreçlerini başlatır ve hata dahil her çıkışta kapatır. İzole veri, sabit saat, dil, tohum ve kapalı animasyon kullanılır. UI durumları bileşen testinde, görsel kriterler ayrıca ekran görüntüsüyle kanıtlanır.
+- Hızlı profil derleme, biçim, lint, tip, birim, mimari ve bileşen testlerini içerir. Tam profil ayrıca entegrasyon, E2E, kapsam, güvenlik ve performans ölçer.
+
+### Pilot
+25.000 cihaz, 250.000 hareket ve 30 eşzamanlı kullanıcıyla liste ve kart p95 ≤ 2 sn, kurum ağında tarama p95 ≤ 1 sn, AI hariç 10.000 satır önizleme ≤ 60 sn olmalıdır. Bunlar ürün sınırı oluşturmaz.
+Dört haftalık pilotta iki lokasyon, en az 500 cihaz ve bir sözleşme önerilir. Aynı dosyanın ikinci yüklemesinde sıfır mükerrer, çelişen 20 satırda 20 inceleme beklenir. Aynı cihaz ve son koltuk için ayrı ayrı 100 çift eşzamanlı isteğin her çiftinde tek başarı beklenir. Kısmi iadede diğer zimmet açık kalır. Rastgele 30 teslimin tamamında kabul eden, zaman ve belgeye ulaşılır. Açılış listesinin en az %95'i yerinde doğrulanır. Liste dışı ve uzaktan teyitler oranı artırmaz. Kalan her satırın sorumlusu ve kararı bulunur. Etiketli 200 satırda doğru öneri oranı ≥ %95 ve öneri kapsamı ≥ %60 koşullarından biri sağlanmazsa AI kapalı başlatılır.
 
 ## Test layers
 1. **The cheapest test that proves the criterion.** Unit first, then component or integration
@@ -180,3 +184,14 @@ result depends on the machine's speed. Turn motion off in both places the stack 
 tool's setting (e.g. a reduced-motion preference) and the app's own switch for test builds.
 Bootstrap records how this stack does it under "Frameworks & layout"; a decision that is not
 obvious gets an ADR.
+
+## Yerel doğrulama
+Adım 1 ile macOS sh uyumluluğu sağlandı. README içindeki temiz kurulumdan sonra `./scripts/doctor --strict` çalıştırılır. Fast derleme, biçim, mimari, birim, sözleşme, profil seçimi, istemci ve bileşenleri kapsar. Full ayrıca entegrasyon, tek Playwright yolculuğu, kapsam, bağımlılık taraması ve k6 ile 10 sentetik okumayı yürütür. k6 2.4.0 konteyneri geçici CA ile web servisinin ağ alanından HTTPS üzerinden okur. Ölçüm ana makine port yönlendirmesini kapsamaz. Pilot kapasite ölçümü bu sürümün dışındadır.
+
+NetArchTest özgün derlemeyi inceler. Coverlet ölçümü sırasında eklenen dosya erişimleri bu denetimi etkilemez. Davranış testleri ve entegrasyonun güncel Cobertura sonuçları kaynak yolu ve satır numarasıyla birleştirilir. SDK'nın obj altındaki üretilmiş kodunun satır sayısı ayrı bildirilir. V8 kapsamı istemci özelliklerindeki TS ve TSX dosyalarıyla hesaplanır. İki profil ve hata yolu kullanıcı hacminden bağımsızdır. Tarayıcı ve performans yığınları benzersiz proje, port, geçici sertifika ve hacim kullanır. `./scripts/residue --fast` ve `./scripts/residue` ile ikişer koşu ölçülür. macOS'ta launchd altındaki sistem hizmetleri için PID, çalışan programın yolu ve Apple imzası doğrulanır. Sistem veya kullanıcı hizmetinin Apple sistem kaydıyla eşleşmesi gerekir. XPC kaynağı, PID alanındaki oluşturucu ve paket yoluyla veya aynı PID ve programı içeren XPCService kaydının tam paket yoluyla doğrulanır. PID alanı kısıtlıysa ve çelişkili kayıt yoksa sistem PID listesi, çalıştırılabilir dosya yolu, paketin Info.plist kaydı ve Apple imzasındaki paket kimliği birlikte doğrulanır. Süreç adı tek başına yeterli olmaz. Doğrulanamayan süreçler için mevcut kalıntı kuralları korunur.
+
+### Linux üzerinde kalıntı doğrulaması
+
+0001 için A-5 kararıyla GitHub Actions kendi Ubuntu çalıştırıcısında aynı commit üzerinde önce `./scripts/residue --fast`, ardından `./scripts/residue` çalıştırır. Her komut ilgili profili iki kez ölçer. Bağımlılıklar kurulduysa hızlı profil başarısız olsa da tam profil ölçülür. Her iki adımın da başarılı olması gerekir. Plana commit SHA’sı, koşu bağlantısı ve iki sonuç kaydedilir. Yerel bulgular korunur.
+
+Linux’ta yalnızca PID 1 olan systemd altındaki `/usr/lib/systemd/systemd-timedated` için sistem birimi sorgulanır. PID 1 için komut satırı yerine süreç adı (comm) doğrulanır. Etkin birimin ana PID’si ölçümle, kontrol grubu ve birim dosyası dağıtımın sistem yollarıyla eşleşirse süreç dış kaynaklı olarak raporlanır. Kayıt okunamaz veya eşleşmezse kalıntı kararı korunur. Diğer yetim süreçler ayrı değerlendirilir.

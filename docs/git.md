@@ -1,7 +1,5 @@
 # Git
 
-> **Template — adjust at bootstrap.** Defaults below are safe; loosen consciously, not accidentally.
-
 ## Branching
 - `feature/<spec-no>-<short-name>` — **no branch without a spec.** Also for CHANGE-lane mini-specs.
 - Refactors: `refactor/<spec-no>-<short-name>` (mini-spec with Changed behavior = none).
@@ -45,13 +43,10 @@
 - Force push, history rewriting on shared branches. Undo = `git revert` (see recovery R-11).
 
 ## Trivial changes
-<!-- Set at bootstrap. Applies only to requests the change-request triage rubric
-     (workflows/change-request.md) classifies as TRIVIAL: no acceptance criterion changes, no shared code. -->
-- Policy: **(1) PR + one reviewer, no spec** — default; alternatives: (2) direct commit allowed on a
-  `trivial/<short-name>` branch · (3) everything goes through a mini-spec (`specs/TEMPLATE-mini.md`,
-  its number from `./scripts/number spec`; no ANALYZE here: run the self-critique pass of
-  `prompts/spec.md`, then `Self-critique: done`).
-- Always: one narrow commit, `scripts/check` green. A second file or a new test means re-triage.
+Seçenek 1 uygulanır. Yalnız tek dosyalık yazım veya etiket düzeltmesi için trivial/<short-name> dalında tek dar commit, tam check, PR ve bir bağımsız inceleyici onayı gerekir. Spec ve plan gerekmez. İkinci dosya, yeni test, davranış, güvenlik, doğrulama, veritabanı, API, ortak kod veya kabul kriteri değişikliği yeniden sınıflandırılır.
 
 ## Pull requests
-- PR template checklist completed; `scripts/check` green in CI; squash-merge.
+Kısa ömürlü dallar main üzerinden açılır. Kalıcı develop kullanılmaz. Conventional Commits kapsamı İngilizce, açıklama Türkçedir. Örnek `feat(asset): varlık kaydını ekle [plan 0001/1]`. PR kontrol listesi, güncel dal, bağımsız inceleme, kritik bulguların çözümü, tam yeşil CI ve insan teslim onayı gerekir. Squash merge sonrası birleşen çalışma dalı temizlenir. main doğrudan ve zorla göndermeye karşı korunmalıdır.
+
+## CI/CD
+Hedef GitHub Actions ile her dal gönderiminde doğrulama, PR'da tam kalite kontrolü, main birleşiminde sürüm ve Docker imajı üretimi, test ortamına otomatik dağıtımdır. Üretim dağıtımı ve migration insan onaylıdır. Önceki kararlı sürüme dönüş planı hazırlanır. SemVer ve değişiklik geçmişi kullanılır. İlk çalışan iskelet 0.1.0, ilk kararlı üretim 1.0.0 hedefidir. Bu hedefler depo ayarlarının veya dağıtımın etkin olduğunu göstermez.

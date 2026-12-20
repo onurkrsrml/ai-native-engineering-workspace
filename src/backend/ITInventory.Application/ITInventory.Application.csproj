@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ITInventory.Domain/ITInventory.Domain.csproj" />
+  </ItemGroup>
+</Project>

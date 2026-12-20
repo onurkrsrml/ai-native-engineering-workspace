@@ -21,16 +21,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The bootstrap workflow may add toolchain setup steps here (e.g. setup-java, setup-node)
-      # to match the commands it writes into scripts/check.conf.
-      # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
-      - name: Verification contract
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: dependencies
+        name: İstemci ve sözleşme bağımlılıkları
         run: |
-          if [ -f scripts/check.conf ]; then
-            ./scripts/check
-          else
-            echo "scripts/check.conf not present yet (pre-bootstrap) — skipping."
-          fi
+          npm ci --prefix tools/openapi
+          npm ci --prefix src/frontend
+          src/frontend/node_modules/.bin/playwright install --with-deps chromium
+      - name: Hızlı profilde kalıntı kontrolü (iki koşu)
+        run: ./scripts/residue --fast
+      - name: Tam profilde kalıntı kontrolü (iki koşu)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: ./scripts/residue
 
   extension:
     runs-on: ubuntu-latest
