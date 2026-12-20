@@ -270,12 +270,15 @@ function fixtureRelease(): string {
   const dir = path.join(tmp, 'release');
   if (fs.existsSync(dir)) return dir;
   fs.mkdirSync(dir);
-  const listed = execFileSync('git', ['-C', repo, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+  const listed = execFileSync('git', ['-C', repo, 'ls-files', '--cached'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const f of listed) {
+    // Boş şablona projenin yerel ayarlarını taşıma.
+    if (f === 'scripts/check.conf' || f === 'AGENTS.md') continue;
     if (!fs.existsSync(path.join(repo, f))) continue;
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.copyFileSync(path.join(repo, f), path.join(dir, f));
   }
+  fs.copyFileSync(path.join(repo, 'extensions/vscode/test/fixtures/template-agents.md'), path.join(dir, 'AGENTS.md'));
   git(dir, 'init', '-q');
   git(dir, 'config', 'core.autocrlf', 'false');
   git(dir, 'add', '-A');
