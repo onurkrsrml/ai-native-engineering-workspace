@@ -193,3 +193,5 @@ NetArchTest özgün derlemeyi inceler. Coverlet ölçümü sırasında eklenen d
 ### Linux üzerinde kalıntı doğrulaması
 
 0001 için A-5 kararıyla GitHub Actions kendi Ubuntu çalıştırıcısında aynı commit üzerinde önce `./scripts/residue --fast`, ardından `./scripts/residue` çalıştırır. Her komut ilgili profili iki kez ölçer. Bağımlılıklar kurulduysa hızlı profil başarısız olsa da tam profil ölçülür. Her iki adımın da başarılı olması gerekir. Plana commit SHA’sı, koşu bağlantısı ve iki sonuç kaydedilir. Yerel bulgular korunur.
+
+Linux’ta yalnızca PID 1 olan systemd altındaki `/usr/lib/systemd/systemd-timedated` için sistem birimi sorgulanır. PID 1 için komut satırı yerine süreç adı (comm) doğrulanır. Etkin birimin ana PID’si ölçümle, kontrol grubu ve birim dosyası dağıtımın sistem yollarıyla eşleşirse süreç dış kaynaklı olarak raporlanır. Kayıt okunamaz veya eşleşmezse kalıntı kararı korunur. Diğer yetim süreçler ayrı değerlendirilir.

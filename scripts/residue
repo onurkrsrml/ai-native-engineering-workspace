@@ -186,8 +186,25 @@ darwin_services() (
     printf '%s\n' "$pid"
   done < "$TMP/candidates"
 )
+# PID 1 altındaki yetimlerle karıştırmamak için yalnız etkin sistem biriminin
+# ana sürecini kabul et. Okuma hatasında normal kalıntı sınıflandırması geçerli.
+linux_timedated() (
+  [ "$os" = posix ] && [ "$(uname -s)" = Linux ] || exit 0
+  pid=$(awk -F '\t' '$2 == 1 && $6 == "/usr/lib/systemd/systemd-timedated" { print $1 }' "$1")
+  case "$pid" in ''|*[!0-9]*) exit 0 ;; esac
+  # /sbin/init üzerinden başlatıldığında argv[0] gerçek süreç adı değildir.
+  init_name=$(ps -p 1 -o comm= 2>/dev/null) || exit 0
+  [ "$init_name" = systemd ] || exit 0
+  unit=systemd-timedated.service
+  state=$(systemctl --system show "$unit" -p MainPID -p ActiveState -p ControlGroup -p FragmentPath 2>/dev/null) || exit 0
+  for field in "MainPID=$pid" "ActiveState=active" "ControlGroup=/system.slice/$unit" "FragmentPath=/usr/lib/systemd/system/$unit"; do
+    printf '%s\n' "$state" | grep -Fxq "$field" || exit 0
+  done
+  printf '%s\n' "$pid"
+)
 attribute() {
   darwin_services "$3" > "$TMP/verified" || return 1
+  linux_timedated "$3" >> "$TMP/verified" || return 1
   awk -v verified="$TMP/verified" -F'\t' -v os="$os" -v anc="$(ancestry "$2")" '
     BEGIN { while ((getline service_pid < verified) > 0) external[service_pid] = 1; close(verified)
             n = split(anc, a, " "); for (i = 1; i <= n; i++) isanc[a[i]] = 1 }
@@ -206,7 +223,7 @@ attribute() {
         if ((p FS id[p]) in base) { verdict = "F"; break }
         cs = since[p]; p = pp[p]
       }
-      if (os == "darwin" && $2 == 1 && nm[1] == "launchd" && ($1 in external)) verdict = "F"
+      if ($2 == 1 && ($1 in external) && ((os == "darwin" && nm[1] == "launchd") || (os == "posix" && (1 in there)))) verdict = "F"
       printf "%s\t%s\t%s\t%s\n", verdict, $1, label, $6
     }' "$1" "$2" "$3"
 }
