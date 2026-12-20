@@ -249,7 +249,8 @@ cat > "$TMP/fakemac/launchctl" <<'EOF2'
 case "$2" in
   system)
     echo "4323 - com.apple.taskgated-helper"
-    echo "4325 - com.apple.example" ;;
+    echo "4325 - com.apple.example"
+    echo "4324 - com.apple.system-example" ;;
   gui/*/com.apple.mdworker.shared.123)
     echo "path = /System/Library/LaunchAgents/com.apple.mdworker.shared.plist"
     echo "program = /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared"
@@ -264,7 +265,14 @@ case "$2" in
     echo "path = /System/Library/LaunchDaemons/com.apple.example.plist"
     echo "program = /usr/libexec/${PROGRAM_NAME:-example}"
     echo "pid = 4325" ;;
+  system/com.apple.system-example)
+    [ -n "${SYSTEM_BUNDLE:-}" ] || exit 1
+    echo "path = /System/Library/$SYSTEM_BUNDLE.xpc"
+    echo "type = XPCService"
+    echo "program = /System/Library/Example Service.xpc/Contents/MacOS/Worker"
+    echo "pid = 4324" ;;
   pid/4324)
+    [ -z "${SYSTEM_BUNDLE:-}" ] || exit 1
     echo "handle = 4324"
     echo "creator = Worker[4324]"
     echo "originator = /System/Library/${XPC_CASE}.xpc" ;;
@@ -301,7 +309,7 @@ exits 1 "Darwin: unavailable service metadata does not hide a survivor"
 has "  survivor  4323" "unverified helper is reported"
 apple_service_test() {
   echo 0 > "$TMP/fakemac/count"
-  run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd XPC_CASE="$1" PROGRAM_NAME="$2" BAD_SIGNATURE="$3" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
+  run env PATH="$TMP/fakemac:$PATH" PSCOUNT="$TMP/fakemac/count" VMCOUNT="$TMP/fakemac/vmcount" INIT_NAME=launchd SYSTEM_BUNDLE="${4:-}" XPC_CASE="$1" PROGRAM_NAME="$2" BAD_SIGNATURE="$3" ANEW_RESIDUE_SETTLE=1 sh "$C/scripts/residue" --fast
 }
 apple_service_test "Example Service" example ""
 exits 0 "Darwin: signed launchd and XPC records agree with the snapshot"
@@ -315,6 +323,12 @@ apple_service_test "Example Service" example 1
 exits 1 "Darwin: an unverified signature cannot prove attribution"
 has "  survivor  4324" "unverified XPC service is a survivor"
 has "  survivor  4325" "unverified system service is a survivor"
+apple_service_test restricted example "" "Example Service"
+exits 0 "Darwin: system XPC record identifies a restricted PID"
+has "  not from check  4324" "system XPC remains visible"
+apple_service_test restricted example "" "Other Service"
+exits 1 "Darwin: unrelated system XPC bundle is not proof"
+has "  survivor  4324" "mismatched system XPC remains a survivor"
 # The Windows path on any machine: a fake uname, powershell.exe (pid, ppid, creation time, name,
 # command) and MSYS ps -el. Baseline: claude.exe 500; MSYS bash 550 (msys 50) and, under it, bash
 # 600 (msys 60) of another session. After the baseline 550 exits, so 600's MSYS parent becomes 1:

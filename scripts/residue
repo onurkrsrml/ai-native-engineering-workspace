@@ -141,9 +141,15 @@ darwin_services() (
       record=$(launchctl print "$job" 2>/dev/null) || continue
       if printf '%s\n' "$record" | awk -v pid="$pid" -v exe="$exe" '
         /^[[:space:]]*path = \/System\/Library\/Launch(Agents|Daemons)\/com[.]apple[.][A-Za-z0-9_.-]+[.]plist$/ { plist = 1 }
+        $1 == "type" && $3 == "XPCService" { xpc = 1 }
+        $1 == "path" && $3 ~ /^\/System\/Library\// { sub(/^[[:space:]]*path = /,""); bundle = $0 }
         $1 == "program" { sub(/^[[:space:]]*program = /,""); program = $0 }
         $1 == "pid" { actual = $3 }
-        END { exit !(plist && actual == pid && program == exe) }'; then
+        END {
+          # Bazı sistem XPC kayıtları plist yerine paket yolunu taşır.
+          source = xpc && bundle ~ /[.]xpc$/ && index(exe, bundle "/Contents/MacOS/") == 1
+          exit !((plist || source) && actual == pid && program == exe)
+        }'; then
         verified=yes
         break
       fi
