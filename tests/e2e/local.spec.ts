@@ -77,6 +77,19 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
     },
     { times: 1 },
   );
+  // Docker ağ bildirimleri Chromium'un ilk gezinmesini kesebiliyor.
+  // Yalnız ilk belgeyi gerçek HTTPS uç noktasından tek seferde al.
+  // Statik dosyalar, API ve sonraki gezinmeler Chromium üzerinden devam eder.
+  await page.route(
+    app.base + "/",
+    async (route) => {
+      const response = await route.fetch({ maxRedirects: 0, maxRetries: 0 });
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("text/html");
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await page.goto(app.base);
   await expect(page.getByText("IT Envanter", { exact: true })).toBeVisible();
   await expect(page.getByText("v0.1.0")).toBeVisible();

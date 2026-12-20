@@ -110,3 +110,32 @@ for (const fail of ["mktemp", "node"]) {
     }
   });
 }
+
+test("50597039351: tarayıcı çalışırken Testcontainers ağ temizliği beklemez", () => {
+  const root = mkdtempSync(join(tmpdir(), "it-network-"));
+  try {
+    const dir = join(root, "scripts");
+    mkdirSync(dir);
+    copyFileSync("scripts/check", join(dir, "check"));
+    // Ryuk, entegrasyon komutu döndükten sonra da ağ arayüzünü kaldırabilir.
+    // Gerçek profil sırasını koru ve temizliğin geciktiği durumu modelle.
+    const steps = readFileSync("scripts/check.conf", "utf8")
+      .split("\n")
+      .filter((line) => /^(integration|e2e):/.test(line))
+      .map((line) =>
+        line.startsWith("integration:")
+          ? "integration: touch cleanup-pending"
+          : "e2e: test ! -e cleanup-pending && touch browser-finished",
+      );
+    writeFileSync(join(dir, "check.conf"), steps.join("\n") + "\n");
+    const result = spawnSync("sh", [join(dir, "check")], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(existsSync(join(root, "browser-finished")));
+    assert.ok(existsSync(join(root, "cleanup-pending")));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
