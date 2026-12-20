@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -56,3 +57,24 @@ for (const fast of [true, false])
       }
     });
   }
+
+for (const existing of [false, true]) {
+  test("0755 izinli sır dizinini reddeder, mevcut kurulum: " + existing, () => {
+    const root = mkdtempSync(join(tmpdir(), "it-secret-"));
+    try {
+      chmodSync(root, 0o755);
+      if (existing) writeFileSync(join(root, "proxy.env"), "koru");
+      const r = spawnSync("sh", ["deploy/docker/local.sh", "config"], {
+        env: { ...process.env, TRIAL_HOME: root },
+        encoding: "utf8",
+      });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /TRIAL_HOME.*0700/);
+      assert.equal(existsSync(join(root, "api")), false);
+      if (existing)
+        assert.equal(readFileSync(join(root, "proxy.env"), "utf8"), "koru");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}

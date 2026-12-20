@@ -9,6 +9,15 @@ case "$TRIAL_PORT" in ''|*[!0-9]*) exit 2;; esac
 case "$1" in
   up|config)
     mkdir -p "$TRIAL_HOME"
+    case "$(uname -s)" in
+      Darwin) access=$(stat -f '%u:%Lp' "$TRIAL_HOME") ;;
+      Linux) access=$(stat -c '%u:%a' "$TRIAL_HOME") ;;
+      *) echo "Dizin izinleri doğrulanamadı." >&2; exit 1 ;;
+    esac
+    if [ -L "$TRIAL_HOME" ] || [ "$access" != "$(id -u):700" ]; then
+      echo "TRIAL_HOME size ait, 0700 izinli gerçek bir dizin olmalıdır." >&2
+      exit 1
+    fi
     if [ ! -f "$TRIAL_HOME/proxy.env" ]; then
       (
         cd "$TRIAL_HOME"
