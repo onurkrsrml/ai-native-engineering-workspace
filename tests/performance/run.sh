@@ -1,9 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
-export TRIAL_HOME="$(mktemp -d)"
-export TRIAL_PORT="$(node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")"
-export COMPOSE_PROJECT_NAME="itperf$$"
+TRIAL_HOME=$(mktemp -d)
+[ -n "$TRIAL_HOME" ] && [ -d "$TRIAL_HOME" ] || exit 1
 cleanup() {
   result=$?
   trap - EXIT
@@ -15,6 +14,11 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 1' TERM INT
+TRIAL_PORT="$(node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")"
+case "$TRIAL_PORT" in ''|*[!0-9]*) exit 1;; esac
+[ "$TRIAL_PORT" -ge 1 ] && [ "$TRIAL_PORT" -le 65535 ] || exit 1
+export TRIAL_HOME TRIAL_PORT
+export COMPOSE_PROJECT_NAME="itperf$$"
 deploy/docker/local.sh up
 url="https://127.0.0.1:$TRIAL_PORT/api/v1/trial"
 curl --cacert "$TRIAL_HOME/ca.crt" --retry 8 --retry-delay 1 --retry-all-errors --max-time 5 -fsS "$url"

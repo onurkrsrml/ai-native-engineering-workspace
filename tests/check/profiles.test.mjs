@@ -78,3 +78,35 @@ for (const existing of [false, true]) {
     }
   });
 }
+
+for (const fail of ["mktemp", "node"]) {
+  test("performans kurulumu güvenli durur: " + fail, () => {
+    const root = mkdtempSync(join(tmpdir(), "it-perf-"));
+    try {
+      const stub = (name, body) =>
+        writeFileSync(join(root, name), "#!/bin/sh\n" + body + "\n", {
+          mode: 0o755,
+        });
+      stub(
+        "mktemp",
+        fail === "mktemp"
+          ? "exit 17"
+          : 'mkdir "$HOME/work" && echo "$HOME/work"',
+      );
+      stub("node", "exit 18");
+      stub("docker", 'touch "$HOME/docker-called"; exit 19');
+      const r = spawnSync("sh", ["tests/performance/run.sh"], {
+        env: {
+          ...process.env,
+          HOME: root,
+          PATH: root + ":" + process.env.PATH,
+        },
+      });
+      assert.equal(r.status, fail === "mktemp" ? 17 : 18);
+      for (const f of ["work", "docker-called", ".it-inventory"])
+        assert.equal(existsSync(join(root, f)), false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
