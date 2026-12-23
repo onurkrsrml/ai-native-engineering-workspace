@@ -135,7 +135,10 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
   expect(app.count()).toBe("1");
 });
 
-test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({ page }) => {
+test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
+  page,
+  request,
+}) => {
   if (!app) throw new Error("Test ortamı kurulamadı.");
   const { createHmac } = await import("node:crypto");
   const account = app.privilegedAccount();
@@ -200,10 +203,34 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({ page }) => {
   await page.keyboard.insertText(token);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Doğrula" })).toBeFocused();
-  await page.keyboard.press("Enter");
 
   const content = page.getByText("Kuzey kurumu deneme envanteri");
-  await expect(content).toBeVisible();
+  const sessionPath = "/api/v1/identity/session";
+  const signedOutResponse = await request.get(app.base + sessionPath);
+  expect(signedOutResponse.status()).toBe(401);
+  const { promise: waitForSignIn, resolve: releaseSessionResponse } =
+    Promise.withResolvers<void>();
+  await page.route(
+    "**" + sessionPath,
+    async (route) => {
+      await waitForSignIn;
+      await route.fulfill({ response: signedOutResponse });
+    },
+    { times: 1 },
+  );
+  const sessionRequested = page.waitForRequest("**" + sessionPath);
+  const sessionResponse = page.waitForResponse("**" + sessionPath);
+  try {
+    await page.evaluate((path) => {
+      void fetch(path);
+    }, sessionPath);
+    await sessionRequested;
+    await page.keyboard.press("Enter");
+    await expect(content).toBeVisible();
+  } finally {
+    releaseSessionResponse();
+  }
+  expect((await sessionResponse).status()).toBe(401);
   await page.goto(app.base + "/envanter?visit=2");
   await expect(content).toBeVisible();
   await contrast();

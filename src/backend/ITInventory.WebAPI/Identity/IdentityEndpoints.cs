@@ -56,11 +56,8 @@ internal static class IdentityEndpoints
         return result.Scope is null ? SessionError(context, result) : Results.Ok(new SessionResponse(result.Scope.CanReadInventory));
     }
 
-    internal static IResult SessionError(HttpContext context, SessionResult result)
-    {
-        context.Response.Cookies.Delete(SyntheticAccess.SessionCookie, SyntheticAccess.Cookie());
-        return SyntheticAccess.Error(context, 401, result.Expired ? "session_expired" : "session_required");
-    }
+    internal static IResult SessionError(HttpContext context, SessionResult result) =>
+        SyntheticAccess.Error(context, 401, result.Expired ? "session_expired" : "session_required");
 
     private static async Task<IResult> SignOutAsync(HttpContext context, ManageSession sessions, CancellationToken cancellationToken)
     {
