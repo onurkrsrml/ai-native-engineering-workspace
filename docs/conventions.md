@@ -24,6 +24,7 @@ UUID v7, UTC timestamptz, takvim için DateOnly/date, ISO 8601 API tarihleri, ku
 - POSIX kabuğunda `export VAR="$(…)"` komutun hatasını `set -e` altında bile gizleyebilir. Önce değeri ata ve doğrula, ardından dışa aktar.
 
 - TanStack Query çevrimdışıyken istekleri bekletebilir. `paused` başarılı boş okuma sayılmaz. Yerel API için okuma ve yazmada `networkMode: "always"` kullan.
+- Playwright, Chromium'u varsayılan olarak `--disable-back-forward-cache` ile başlatır. Geri-ileri önbelleğini sınarken tam Chromium'u `channel: "chromium"` ile seç, bu argümanı `ignoreDefaultArgs` ile çıkar ve belgenin gerçekten geri yüklendiğini `pageshow.persisted` ile doğrula.
 - N+1 için projection ve kontrollü yükleme, salt okumada AsNoTracking kullanılır. Liste filtreleme, sıralama ve sayfalama sunucudadır. Büyük tablolarda gerekirse sanallaştırma uygulanır.
 - Merkezi kurum filtresi izolasyon testleriyle korunur. İşlem içinde dış servis çağrılmaz. Outbox ve Hangfire tekrarları güvenli olmalıdır.
 - Büyük Excel girdileri sınırlı ve parçalı işlenir. Türkçe arama ve kimlik karşılaştırmalarında kültür açıkça seçilir.

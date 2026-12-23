@@ -142,6 +142,18 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
   if (!app) throw new Error("Test ortamı kurulamadı.");
   const { createHmac } = await import("node:crypto");
   const account = app.privilegedAccount();
+  const inventoryText = "Kuzey kurumu deneme envanteri";
+  const content = page.getByText(inventoryText);
+  await page.addInitScript((protectedText) => {
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+      const restoredDocument = document.documentElement;
+      restoredDocument.dataset.restoredFromHistory = "true";
+      restoredDocument.dataset.inventoryPresentOnRestore = String(
+        document.body.textContent.includes(protectedText),
+      );
+    });
+  }, inventoryText);
   const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
   const contrast = async () => {
     const violations = await page.evaluate(async (source) => {
@@ -204,7 +216,6 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Doğrula" })).toBeFocused();
 
-  const content = page.getByText("Kuzey kurumu deneme envanteri");
   const sessionPath = "/api/v1/identity/session";
   const signedOutResponse = await request.get(app.base + sessionPath);
   expect(signedOutResponse.status()).toBe(401);
@@ -231,6 +242,24 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
     releaseSessionResponse();
   }
   expect((await sessionResponse).status()).toBe(401);
+  const releaseEvent = "test:release-inventory-revalidation";
+  await page.evaluate((eventName) => {
+    const browserFetch = window.fetch.bind(window);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    document.addEventListener(eventName, () => resolve(), { once: true });
+
+    // Bekletme yalnız geri dönülecek belgeye ve tarayıcının gerçek yanıtına uygulanır.
+    window.fetch = async (...args) => {
+      const response = await browserFetch(...args);
+      if (args[0] === "/api/v1/inventory-preview") {
+        document.documentElement.dataset.revalidationStatus = String(
+          response.status,
+        );
+        await promise;
+      }
+      return response;
+    };
+  }, releaseEvent);
   await page.goto(app.base + "/envanter?visit=2");
   await expect(content).toBeVisible();
   await contrast();
@@ -240,38 +269,31 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
   await expect(logout).toHaveCSS("outline-color", "rgb(16, 91, 182)");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
-  const previewPath = "**/api/v1/inventory-preview";
-  const { promise: waitForVisibilityCheck, resolve: releaseRevalidation } =
-    Promise.withResolvers<void>();
-  await page.route(
-    previewPath,
-    async (route) => {
-      await waitForVisibilityCheck;
-      await route.continue();
-    },
-    { times: 1 },
-  );
-  const revalidationRequested = page.waitForRequest(previewPath, {
-    timeout: 15_000,
-  });
-  const revalidation = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/v1/inventory-preview") &&
-      response.status() === 401,
-    { timeout: 15_000 },
-  );
   try {
-    await page.goBack();
-    await revalidationRequested;
+    await page.goBack({ waitUntil: "commit" });
+    const restoredDocument = page.locator("html");
+    await expect(restoredDocument).toHaveAttribute(
+      "data-restored-from-history",
+      "true",
+    );
+    await expect(restoredDocument).toHaveAttribute(
+      "data-revalidation-status",
+      "401",
+    );
+    await expect(restoredDocument).toHaveAttribute(
+      "data-inventory-present-on-restore",
+      "false",
+    );
     await expect(page.getByRole("status")).toHaveText("İşlem sürüyor…");
     await expect(content).toHaveCount(0);
   } finally {
-    releaseRevalidation();
+    await page.evaluate((eventName) => {
+      document.dispatchEvent(new Event(eventName));
+    }, releaseEvent);
   }
-  await revalidation;
   await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
   await expect(content).toHaveCount(0);
-  await page.goForward();
+  await page.goForward({ waitUntil: "commit" });
   await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
   await expect(content).toHaveCount(0);
 });
