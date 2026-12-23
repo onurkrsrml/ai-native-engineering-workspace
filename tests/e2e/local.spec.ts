@@ -240,13 +240,34 @@ test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
   await expect(logout).toHaveCSS("outline-color", "rgb(16, 91, 182)");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
+  const previewPath = "**/api/v1/inventory-preview";
+  const { promise: waitForVisibilityCheck, resolve: releaseRevalidation } =
+    Promise.withResolvers<void>();
+  await page.route(
+    previewPath,
+    async (route) => {
+      await waitForVisibilityCheck;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const revalidationRequested = page.waitForRequest(previewPath, {
+    timeout: 15_000,
+  });
   const revalidation = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/inventory-preview") &&
       response.status() === 401,
     { timeout: 15_000 },
   );
-  await page.goBack();
+  try {
+    await page.goBack();
+    await revalidationRequested;
+    await expect(page.getByRole("status")).toHaveText("İşlem sürüyor…");
+    await expect(content).toHaveCount(0);
+  } finally {
+    releaseRevalidation();
+  }
   await revalidation;
   await expect(page.getByRole("heading", { name: "Oturum aç" })).toBeVisible();
   await expect(content).toHaveCount(0);
