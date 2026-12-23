@@ -9,6 +9,15 @@ namespace ITInventory.Tests;
 
 public class ArchitectureTests
 {
+    [Fact]
+    public void AssetStorageDoesNotDependOnIdentityStorage()
+    {
+        var types = Types.InAssembly(typeof(ITInventory.Persistence.DependencyInjection).Assembly)
+            .That().ResideInNamespace("ITInventory.Persistence.Asset");
+        Assert.NotEmpty(types.GetTypes());
+        Assert.True(types.ShouldNot().HaveDependencyOn("ITInventory.Persistence.Identity").GetResult().IsSuccessful);
+    }
+
     [Theory]
     [InlineData(typeof(Trial))]
     [InlineData(typeof(CreateTrial))]

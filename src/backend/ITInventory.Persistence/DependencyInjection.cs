@@ -19,6 +19,7 @@ public static class DependencyInjection
     public static IServiceCollection AddSyntheticStorage(this IServiceCollection services, string connection)
     {
         services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(connection));
+        services.AddDbContext<AssetDbContext>(options => options.UseNpgsql(connection));
         services.AddIdentityCore<AccessUser>(options =>
         {
             options.Password.RequiredLength = 15;

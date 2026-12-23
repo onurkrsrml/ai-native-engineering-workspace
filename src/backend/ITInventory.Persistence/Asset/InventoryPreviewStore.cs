@@ -1,10 +1,9 @@
 using ITInventory.Application.Asset;
-using ITInventory.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace ITInventory.Persistence.Asset;
 
-internal sealed class InventoryPreviewStore(IdentityDbContext db) : IInventoryPreviewStore
+internal sealed class InventoryPreviewStore(AssetDbContext db) : IInventoryPreviewStore
 {
     public Task<InventoryPreview?> ReadAsync(Guid organization, CancellationToken cancellationToken) =>
         db.Database.SqlQuery<InventoryPreview>($"""
