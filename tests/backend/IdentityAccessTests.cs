@@ -91,8 +91,8 @@ public sealed class IdentityAccessTests(PostgresFixture database) : IClassFixtur
     public async Task PasswordAndTotpFailuresHaveTheSamePublicResponseAsync()
     {
         using var client = Client();
-        var expected = await SignInFailureAsync(await LoginAsync(client, "bilinmeyen", passwords[0]));
-        Assert.Equal(expected, await SignInFailureAsync(await LoginAsync(client, "kuzey-bt", passwords[0])));
+        await SignInFailureAsync(await LoginAsync(client, "bilinmeyen", passwords[0]));
+        await SignInFailureAsync(await LoginAsync(client, "kuzey-bt", passwords[0]));
         var response = await LoginAsync(client, "kuzey-bt", passwords[2]);
         Assert.True((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("requiresVerification").GetBoolean());
         Assert.DoesNotContain(response.Headers.GetValues("Set-Cookie"), cookie =>
@@ -101,7 +101,7 @@ public sealed class IdentityAccessTests(PostgresFixture database) : IClassFixtur
 
         foreach (var invalid in new[] { "", "abc123", Totp(keys[0], DateTimeOffset.UtcNow.AddMinutes(-10)) })
         {
-            Assert.Equal(expected, await SignInFailureAsync(await VerifyAsync(client, invalid)));
+            await SignInFailureAsync(await VerifyAsync(client, invalid));
             await DeniedAsync(await client.GetAsync(Preview), HttpStatusCode.Unauthorized, "session_required");
         }
 
@@ -114,7 +114,7 @@ public sealed class IdentityAccessTests(PostgresFixture database) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
         Assert.True(preview.Headers.CacheControl?.NoStore);
         Assert.True((await client.GetFromJsonAsync<JsonElement>(Session)).GetProperty("canReadInventory").GetBoolean());
-        Assert.Equal(expected, await SignInFailureAsync(await VerifyAsync(client, Totp(keys[0], DateTimeOffset.UtcNow))));
+        await SignInFailureAsync(await VerifyAsync(client, Totp(keys[0], DateTimeOffset.UtcNow)));
     }
 
     [Fact]
@@ -134,6 +134,7 @@ public sealed class IdentityAccessTests(PostgresFixture database) : IClassFixtur
         await SignInFailureAsync(await VerifyAsync(client, "invalid"));
         clock.Advance(TimeSpan.FromMinutes(15) - TimeSpan.FromSeconds(1));
         await SignInFailureAsync(await LoginAsync(client, "guney-bt", passwords[5]));
+        await DeniedAsync(await client.GetAsync(Preview), HttpStatusCode.Unauthorized, "session_required");
         clock.Advance(TimeSpan.FromSeconds(1));
 
         await FailPasswordsAsync(4);
@@ -211,11 +212,11 @@ public sealed class IdentityAccessTests(PostgresFixture database) : IClassFixtur
     private static Task<HttpResponseMessage> VerifyAsync(HttpClient client, string code) =>
         client.PostAsJsonAsync(Verification, new { code });
 
-    private static async Task<string?> SignInFailureAsync(HttpResponseMessage response)
+    private static async Task SignInFailureAsync(HttpResponseMessage response)
     {
         var problem = await DeniedAsync(response, HttpStatusCode.Unauthorized, "sign_in_failed");
         Assert.DoesNotContain(response.Headers, header => header.Key.Equals("Set-Cookie", StringComparison.OrdinalIgnoreCase));
-        return problem.GetProperty("title").GetString();
+        Assert.Equal("Giriş doğrulanamadı. Yeniden deneyin.", problem.GetProperty("title").GetString());
     }
 
     private static async Task<JsonElement> DeniedAsync(HttpResponseMessage response, HttpStatusCode status, string code)
