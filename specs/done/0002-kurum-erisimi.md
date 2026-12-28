@@ -1,6 +1,6 @@
 # Spec 0002 — Kurum sınırını koruyan oturum ve yetkili erişim
 
-- Status: In progress
+- Status: Shipped
 - Mode: strict
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -31,31 +31,31 @@ BT ekibi, Envanter ekranına yalnız yetkili kullanıcıların erişebildiğini 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Envanter izni olan ve ek doğrulama gerekmeyen sentetik hesap, geçerli bilgileriyle oturum açıp kendi kurumunun korumalı ekranını görür. Giriş isteği sürerken bekleme gösterilir ve aynı işlem yeniden başlatılamaz.
-- [ ] AC-2 — Geçersiz hesap bilgileriyle oturum açılmaz. Bilinmeyen hesap, yanlış parola, geçersiz TOTP ve kilitli hesap için hesap durumunu açıklamayan aynı Türkçe hata metni görünür ve yeniden deneme olanağı sunulur.
-- [ ] AC-3 — Ayrıcalıklı hesap, geçerli parola verdikten sonra TOTP adımına geçer. Kod eksik, geçersiz veya süresi dolmuşsa korumalı içeriğe erişim verilmez. Geçersiz veya süresi dolmuş kodda Türkçe hata ve tekrar deneme sunulur. Kod doğrulanırken bekleme gösterilir ve aynı işlem yeniden başlatılamaz. Geçerli kod oturumu açar.
-- [ ] AC-4 — Oturumsuz kullanıcı Envanter ekranını doğrudan açtığında giriş ekranını görür. Oturumu olan fakat envanter izni bulunmayan kullanıcı Türkçe erişim reddi görür. Her iki durumda sunucu korumalı içeriği vermez.
-- [ ] AC-5 — İki kurumun yetkili hesaplarının her biri yalnız kendi kurumuna ayrılmış sentetik içeriği görür. Geçerli oturumla diğer kurumun korumalı içeriğinin istenmesi reddedilir. İstekten gelen bir kurum seçimi oturum kapsamını değiştirmez.
-- [ ] AC-6 — 30 dakika hareketsiz kalan oturum korumalı erişime izin vermez. Kullanıcı giriş ekranına yönlendirilir ve “Oturumunuz sona erdi. Yeniden giriş yapın.” mesajını görür.
-- [ ] AC-7 — Düzenli olarak kullanılan oturum dahi başlangıcından 12 saat sonra korumalı erişime izin vermez. Kullanıcı giriş ekranına yönlendirilir ve “Oturumunuz sona erdi. Yeniden giriş yapın.” mesajını görür.
-- [ ] AC-8 — Çıkış yapan kullanıcı giriş ekranına döner. Önceki oturum tekrar korumalı erişim sağlamaz. Tarayıcıda geri dönüldüğünde korumalı içerik görünmez.
-- [ ] AC-9 — Kullanıcı giriş, doğrulama ve çıkış akışını yalnız klavyeyle tamamlar. Odak görünürdür, alan etiketleri ve ilgili hata metinleri erişilebilir biçimde okunur ve kontrast WCAG 2.2 AA eşiğini sağlar.
-- [ ] AC-10 — Bir hesabın toplam beş başarısız parola veya TOTP gönderimi, geçerli bilgilerle bile 15 dakika boyunca girişe izin vermez. Ayrıcalıklı hesapta doğru parolanın ardından başarısız TOTP gönderilmesi önceki başarısızlıkları korur. Tamamlanmış başarılı giriş veya kilit süresinin bitmesi sonrasında hesabın yeniden kilitlenmesi için beş yeni başarısız gönderim gerekir.
+- [x] AC-1 — Envanter izni olan ve ek doğrulama gerekmeyen sentetik hesap, geçerli bilgileriyle oturum açıp kendi kurumunun korumalı ekranını görür. Giriş isteği sürerken bekleme gösterilir ve aynı işlem yeniden başlatılamaz.
+- [x] AC-2 — Geçersiz hesap bilgileriyle oturum açılmaz. Bilinmeyen hesap, yanlış parola, geçersiz TOTP ve kilitli hesap için hesap durumunu açıklamayan aynı Türkçe hata metni görünür ve yeniden deneme olanağı sunulur.
+- [x] AC-3 — Ayrıcalıklı hesap, geçerli parola verdikten sonra TOTP adımına geçer. Kod eksik, geçersiz veya süresi dolmuşsa korumalı içeriğe erişim verilmez. Geçersiz veya süresi dolmuş kodda Türkçe hata ve tekrar deneme sunulur. Kod doğrulanırken bekleme gösterilir ve aynı işlem yeniden başlatılamaz. Geçerli kod oturumu açar.
+- [x] AC-4 — Oturumsuz kullanıcı Envanter ekranını doğrudan açtığında giriş ekranını görür. Oturumu olan fakat envanter izni bulunmayan kullanıcı Türkçe erişim reddi görür. Her iki durumda sunucu korumalı içeriği vermez.
+- [x] AC-5 — İki kurumun yetkili hesaplarının her biri yalnız kendi kurumuna ayrılmış sentetik içeriği görür. Geçerli oturumla diğer kurumun korumalı içeriğinin istenmesi reddedilir. İstekten gelen bir kurum seçimi oturum kapsamını değiştirmez.
+- [x] AC-6 — 30 dakika hareketsiz kalan oturum korumalı erişime izin vermez. Kullanıcı giriş ekranına yönlendirilir ve “Oturumunuz sona erdi. Yeniden giriş yapın.” mesajını görür.
+- [x] AC-7 — Düzenli olarak kullanılan oturum dahi başlangıcından 12 saat sonra korumalı erişime izin vermez. Kullanıcı giriş ekranına yönlendirilir ve “Oturumunuz sona erdi. Yeniden giriş yapın.” mesajını görür.
+- [x] AC-8 — Çıkış yapan kullanıcı giriş ekranına döner. Önceki oturum tekrar korumalı erişim sağlamaz. Tarayıcıda geri dönüldüğünde korumalı içerik görünmez.
+- [x] AC-9 — Kullanıcı giriş, doğrulama ve çıkış akışını yalnız klavyeyle tamamlar. Odak görünürdür, alan etiketleri ve ilgili hata metinleri erişilebilir biçimde okunur ve kontrast WCAG 2.2 AA eşiğini sağlar.
+- [x] AC-10 — Bir hesabın toplam beş başarısız parola veya TOTP gönderimi, geçerli bilgilerle bile 15 dakika boyunca girişe izin vermez. Ayrıcalıklı hesapta doğru parolanın ardından başarısız TOTP gönderilmesi önceki başarısızlıkları korur. Tamamlanmış başarılı giriş veya kilit süresinin bitmesi sonrasında hesabın yeniden kilitlenmesi için beş yeni başarısız gönderim gerekir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 5 / 0 / 0 (benzersiz bulgular) |
+| Regressions introduced | 0 (tespit edilen) |
+| Bugs escaped to production | 0 (yalıtılmış sentetik deneme) |
