@@ -135,10 +135,40 @@ test("yerel kurulum, yanıt kaybı ve kalıcı tek kayıt", async ({ page }) => 
   expect(app.count()).toBe("1");
 });
 
-test("klavyeyle doğrulama, kurum içeriği ve çıkış", async ({
-  page,
-  request,
-}) => {
+const historyTest = test.extend({
+  page: async (
+    {
+      playwright,
+      contextOptions,
+      locale,
+      timezoneId,
+      reducedMotion,
+      ignoreHTTPSErrors,
+    },
+    use,
+  ) => {
+    const browser = await playwright.chromium.launch({
+      channel: "chromium",
+      ignoreDefaultArgs: ["--disable-back-forward-cache"],
+    });
+    try {
+      await use(
+        await browser.newPage({
+          ...contextOptions,
+          locale,
+          timezoneId,
+          reducedMotion,
+          ignoreHTTPSErrors,
+        }),
+      );
+    } finally {
+      await browser.close();
+    }
+  },
+});
+
+const inventoryJourney = "klavyeyle doğrulama, kurum içeriği ve çıkış";
+historyTest(inventoryJourney, async ({ page, request }) => {
   if (!app) throw new Error("Test ortamı kurulamadı.");
   const { createHmac } = await import("node:crypto");
   const account = app.privilegedAccount();
