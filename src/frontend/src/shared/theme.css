@@ -165,3 +165,40 @@ small:before {
     width: 100%;
   }
 }
+.access-card {
+  max-width: 32rem;
+}
+.access-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.access-field label {
+  font-weight: 650;
+}
+.access-field input {
+  width: 100%;
+  min-height: 44px;
+  color: #11283e;
+  background: #fff;
+  border: 1px solid #526b80;
+  border-radius: 7px;
+  padding: 8px 12px;
+}
+.access-field input:focus-visible {
+  outline: 3px solid #105bb6;
+  outline-offset: 3px;
+}
+.access-error {
+  color: #8a260c;
+  margin-top: 14px;
+}
+.access-card button + button {
+  margin-inline-start: 12px;
+}
+@media (max-width: 760px) {
+  .access-card button + button {
+    margin-inline-start: 0;
+    margin-top: 12px;
+  }
+}

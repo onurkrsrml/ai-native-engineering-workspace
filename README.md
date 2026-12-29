@@ -11,6 +11,22 @@ macOS veya Linux üzerinde şifreli disk, Docker Engine ve Compose v2+, OpenSSL 
 4. [Yerel kurulum ekranını](https://127.0.0.1:8443) açın. “Deneme kaydı oluştur” eyleminden sonra kimliği not alın. Sayfayı yenileyin. `deploy/docker/local.sh down` ardından `deploy/docker/local.sh up` çalıştırın. Aynı kimlik görünmelidir. Olağan durdurma veritabanı hacmini silmez.
 5. Bağlantı kesintisinde önce servisleri ve portu kontrol edin. “Yeniden dene” mevcut durumu okur. Oturum sonunda `deploy/docker/local.sh down` ile durdurun. Mevcut hacimle eşleşen parola dosyasını silmeyin.
 
+## Kurum erişimi denemesi
+
+Denemeyi yeni bir Compose projesi, boş veritabanı hacmi ve depo dışında ayrı bir sır diziniyle başlatın. Mevcut Settings hacmini önceki proje adı ve sır diziniyle kullanmaya devam edebilirsiniz. Kimlik şeması yalnız yeni hacim hazırlanırken kurulur.
+
+```sh
+export COMPOSE_PROJECT_NAME=itinventory-access
+export TRIAL_HOME="$HOME/.it-inventory/access"
+export TRIAL_PORT=8444
+export SYNTHETIC_ACCESS_ENABLED=true
+deploy/docker/local.sh up
+```
+
+Yerel test profilinde bu kurulumun `$TRIAL_HOME/ca.crt` sertifikasına güvendikten sonra `https://127.0.0.1:8444/envanter` adresini açın. Sır dosyasını yalnız yerel ortamda açın. `$TRIAL_HOME/api/synthetic-users` dosyasının ilk altı satırı sırayla `kuzey-temel`, `kuzey-standart`, `kuzey-bt`, `guney-temel`, `guney-standart` ve `guney-bt` parolalarıdır. Yedinci ve sekizinci satırlar sırasıyla Kuzey ve Güney BT hesaplarının TOTP anahtarıdır. Temel hesapta Envanter izni bulunmaz. Standart hesap yalnız kendi kurumuna ait içeriği görür. BT hesabı parola sonrasında TOTP gerektirir.
+
+Standart hesaplarla iki kurumun içeriğini, temel hesapla izin reddini, BT hesabıyla doğrulama akışını kontrol edin. Oturumu kapattıktan sonra tarayıcıda geri giderek korumalı içeriğin gösterilmediğini doğrulayın. `deploy/docker/local.sh down` ile bu projeyi durdurun. Yerel yalıtılmış testler her koşu için ayrı hacim ve sır dizini kullanır.
+
 ## Geliştirici kontrolleri
 .NET SDK 10.0.405, Node.js 24, npm ve yukarıdaki araçlar gerekir. k6 2.4.0 geçici bir Docker konteynerinde çalışır. Docker soketi ve süreç listesi okunabilir olmalıdır. nvm kullanıyorsanız önce `nvm use 24` çalıştırın.
 

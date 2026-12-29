@@ -41,3 +41,9 @@ v1 çevrimiçi çalışır. Mikroservis, Redis, RabbitMQ ve Kubernetes için öl
 
 ## v0.1.0 yerel denemesi
 Settings içinde tek sentetik kayıt, onaylı alan sınırlarını denemek için yalıtılmıştır. React istemci aynı kaynaktaki /api/v1/trial üzerinden okur ve gövdesiz oluşturma ister. Nginx, Kestrel ve PostgreSQL arasındaki iki ağda TLS doğrulaması yapılır. Tekil sabit anahtar ve çakışma sonrası ayrı okuma aynı kimliği korur. OpenAPI üreticisi tools/openapi altında TypeScript 5 ile kilitlenir. React uygulaması TypeScript 6 kullanır.
+
+## 0002 kurum erişimi denemesi
+
+Identity, ASP.NET Core Identity doğrulayıcılarını kullanır ve sentetik hesapları, doğrulama aşamasını ve sunucu oturumlarını `identity` şemasında tutar. Parola ve TOTP işlemleri aynı hesap satırını kilitleyerek başarısız giriş sayacını günceller. Oturum kaydındaki hesap ve kurum çifti veritabanı kısıtıyla korunur. Çerez, sunucudaki iptal edilebilir kaydı bulmak için kullanılır.
+
+Asset, Identity'nin doğruladığı kurum kapsamıyla `asset.inventory_preview` tablosundan sentetik Envanter içeriğini okur. Envanter izni Identity hesabından çözülür. Settings'in tek kayıt denemesi kendi rotasında yerel politikasıyla çalışır. Kimlik ve Envanter rotaları açık sentetik mod, Development ve yerel HTTPS proxy denetimi gerektirir.

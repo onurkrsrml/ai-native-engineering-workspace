@@ -8,7 +8,9 @@ Sunucu sınırlarında tür, boyut, içerik ve yetki doğrulanır. Dosyalar zara
 Yerel Ollama için dış ağ varsayılan kapalıdır. Yalnız üretici, ham model metni ve izinli adaylar kişisel veriden arındırılarak gönderilir. Güvenilmeyen yanıt izinli aday listesiyle doğrulanır.
 
 ## AuthN / AuthZ
-ASP.NET Core Identity ve HttpOnly, Secure, SameSite oturum çerezi kullanılır. En az 15 karakter, 5 başarısız denemede 15 dakika geçici kilit, 30 dakika hareketsizlik ve 12 saat mutlak süre uygulanır. Ayrıcalıklı hesaplarda TOTP MFA zorunludur. Kurtarma kodları, süreli tek kullanımlık parola sıfırlama bağlantısı, oturum görüntüleme ve sonlandırma sağlanır. Kritik işlemler yeniden kimlik doğrulama gerektirir.
+ASP.NET Core Identity ve HttpOnly, Secure, SameSite oturum çerezi kullanılır. En az 15 karakter, 5 başarısız denemede 15 dakika geçici kilit, 30 dakika hareketsizlik ve 12 saat mutlak süre uygulanır. Ayrıcalıklı hesaplarda TOTP MFA zorunludur. Kritik işlemler yeniden kimlik doğrulama gerektirir.
+
+TOTP kurtarma kodları, süreli tek kullanımlık parola sıfırlama bağlantısı ve kullanıcının oturumlarını görüntüleyip uzaktan sonlandırabilmesi kurumsal pilotun önkoşullarıdır. Spec 0002, yalıtılmış ortamda sentetik hesaplarla oturum açmayı, etkin oturumdan çıkmayı ve kurum kapsamındaki yetkili erişimi doğrular. Pilot önkoşulları ayrı teslimde doğrulanır.
 
 Varsayılan ret uygulanır. Her sorgu, değişiklik, belge indirme ve dışa aktarımda sunucu oturumdan aldığı kurumla rol, işlem, lokasyon, sahiplik ve süreyi denetler. Arayüz aynı izinleri yansıtır. Özel roller işlem bazında tanımlanabilir.
 

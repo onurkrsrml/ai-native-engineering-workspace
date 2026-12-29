@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { createServer } from "node:net";
@@ -18,6 +18,7 @@ export async function stack() {
   const env = {
     ...process.env,
     TRIAL_HOME: dir,
+    SYNTHETIC_ACCESS_ENABLED: "true",
     TRIAL_PORT: String(port),
     COMPOSE_PROJECT_NAME: "trialtest" + randomUUID(),
   };
@@ -26,7 +27,12 @@ export async function stack() {
     execFileSync(
       "docker",
       ["compose", "-f", "deploy/docker/compose.yaml", ...args],
-      { env, cwd, encoding: "utf8", timeout: 30000 },
+      {
+        env,
+        cwd,
+        encoding: "utf8",
+        timeout: 30000,
+      },
     );
   // Yalnız bu koşuya ait konteynerleri kapat. Bir hata diğer kaynakları bırakmasın.
   function shutdown(final: boolean) {
@@ -82,6 +88,17 @@ export async function stack() {
   }
   return {
     base,
+    privilegedAccount: () => {
+      const secrets = readFileSync(
+        join(dir, "api", "synthetic-users"),
+        "utf8",
+      ).split("\n");
+      return {
+        account: "kuzey-bt",
+        password: secrets[2],
+        authenticator: secrets[6],
+      };
+    },
     up,
     count: () =>
       compose(

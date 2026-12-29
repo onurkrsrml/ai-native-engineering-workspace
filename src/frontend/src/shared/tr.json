@@ -25,5 +25,22 @@
   "version": "Sürüm",
   "context": "Kurulum bilgileri",
   "note": "Yalnızca yerel kullanım",
-  "product": "BT Varlık Yönetimi"
+  "product": "BT Varlık Yönetimi",
+  "access": {
+    "signIn": "Oturum aç",
+    "verification": "İki adımlı doğrulama",
+    "code": "Doğrulama kodu",
+    "account": "Kullanıcı adı",
+    "password": "Parola",
+    "waiting": "İşlem sürüyor…",
+    "verify": "Doğrula",
+    "startAgain": "Girişe dön",
+    "signInError": "Giriş doğrulanamadı. Yeniden deneyin.",
+    "expired": "Oturumunuz sona erdi. Yeniden giriş yapın.",
+    "denied": "Envanteri görüntüleme izniniz yok.",
+    "unavailable": "Hizmete ulaşılamadı. Yeniden deneyin.",
+    "retry": "Yeniden dene",
+    "inventory": "Envanter",
+    "signOut": "Oturumu kapat"
+  }
 }

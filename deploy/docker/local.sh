@@ -39,6 +39,20 @@ case "$1" in
         printf 'Trial__ProxyKey=%s\n' "$(openssl rand -hex 32)" > proxy.env
       )
     fi
+    if [ "${SYNTHETIC_ACCESS_ENABLED:-false}" = true ] && [ ! -f "$TRIAL_HOME/api/synthetic-users" ]; then
+      (
+        cd "$TRIAL_HOME/api"
+        staging=$(mktemp .synthetic-users.XXXXXXXX)
+        trap 'unlink "$staging"' EXIT
+        for account in 1 2 3 4 5 6; do openssl rand -hex 24; done > "$staging"
+        for account in 1 2; do
+          key=$(openssl rand -hex 20)
+          printf '%s\n' "$key" | tr 'abcdef0189' 'ABCDEFWXYZ'
+        done >> "$staging"
+        chmod 644 "$staging"
+        ln "$staging" synthetic-users
+      )
+    fi
     if [ "$1" = config ]; then exec docker compose config -q; fi
     exec docker compose up --build -d --wait --wait-timeout 120 ;;
   down) exec docker compose down ;;
